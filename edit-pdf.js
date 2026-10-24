@@ -2176,6 +2176,44 @@ async function callTrueEditEngine(file, edits) {
     return await response.arrayBuffer();
 }
 
+// ─── Color Helper for PDFLib (Returns {r, g, b} normalized 0..1) ──
+function hexToRgb01(hex) {
+    if (!hex) return { r: 0, g: 0, b: 0 };
+    if (typeof hex === 'object' && hex !== null && hex.r !== undefined) {
+        return {
+            r: Number(hex.r) > 1 ? Number(hex.r) / 255 : Number(hex.r),
+            g: Number(hex.g) > 1 ? Number(hex.g) / 255 : Number(hex.g),
+            b: Number(hex.b) > 1 ? Number(hex.b) / 255 : Number(hex.b)
+        };
+    }
+    const str = String(hex).trim();
+    if (str.startsWith('rgb')) {
+        const parts = str.match(/[\d.]+/g);
+        if (parts && parts.length >= 3) {
+            return {
+                r: Math.min(1, Math.max(0, parseFloat(parts[0]) / 255)),
+                g: Math.min(1, Math.max(0, parseFloat(parts[1]) / 255)),
+                b: Math.min(1, Math.max(0, parseFloat(parts[2]) / 255))
+            };
+        }
+    }
+    let c = str.replace('#', '').trim();
+    if (c.length === 3) {
+        c = c.split('').map(ch => ch + ch).join('');
+    }
+    if (c.length === 6 || c.length === 8) {
+        const num = parseInt(c.slice(0, 6), 16);
+        if (!isNaN(num)) {
+            return {
+                r: ((num >> 16) & 255) / 255,
+                g: ((num >> 8) & 255) / 255,
+                b: (num & 255) / 255
+            };
+        }
+    }
+    return { r: 0, g: 0, b: 0 };
+}
+
 // ─── Pure Vector Shape Renderer for PDFLib ──────────────────────
 function drawShapeOnPdfLib(page, pageH, el, rgb) {
     const strokeCol = hexToRgb01(el.strokeColor || '#ef4444');
@@ -2371,13 +2409,26 @@ async function exportPureVectorPDF(basePdfBytes) {
                     }
                     const textY = pageH - (baselineFromTop + (lIdx * lineHeight));
 
-                    page.drawText(line, {
-                        x: textX,
-                        y: textY,
-                        size: fontSize,
-                        font: chosenFont,
-                        color: rgb(col.r, col.g, col.b)
-                    });
+                    try {
+                        page.drawText(line, {
+                            x: textX,
+                            y: textY,
+                            size: fontSize,
+                            font: chosenFont,
+                            color: rgb(col.r, col.g, col.b)
+                        });
+                    } catch (textErr) {
+                        const safeLine = line.replace(/[^\x00-\x7F]/g, '?');
+                        try {
+                            page.drawText(safeLine, {
+                                x: textX,
+                                y: textY,
+                                size: fontSize,
+                                font: chosenFont,
+                                color: rgb(col.r, col.g, col.b)
+                            });
+                        } catch (_) {}
+                    }
 
                     if (el.isUnderline && lineWidth > 0) {
                         page.drawLine({
@@ -2720,9 +2771,18 @@ function loadImage(src) {
 }
 
 function hexToRgba(hex, alpha = 1) {
-    let c = hex.replace('#', '');
+    if (!hex) return `rgba(0, 0, 0, ${alpha})`;
+    const str = String(hex).trim();
+    if (str.startsWith('rgb')) {
+        const parts = str.match(/[\d.]+/g);
+        if (parts && parts.length >= 3) {
+            return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`;
+        }
+    }
+    let c = str.replace('#', '');
     if (c.length === 3) c = c.split('').map(x => x + x).join('');
-    const num = parseInt(c, 16);
+    const num = parseInt(c.slice(0, 6), 16);
+    if (isNaN(num)) return `rgba(0, 0, 0, ${alpha})`;
     return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
 }
 

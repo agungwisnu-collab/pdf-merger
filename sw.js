@@ -2,7 +2,7 @@
  *  sw.js — Service Worker for Offline PWA Support
  * ============================================================ */
 
-const CACHE_NAME = 'pdf-flow-v11';
+const CACHE_NAME = 'pdf-flow-v12';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
