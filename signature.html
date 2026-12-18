@@ -3,148 +3,195 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tanda Tangan PDF — Studio Tanda Tangan Dokumen Digital Online Gratis</title>
-    <link rel="stylesheet" href="style.css?v=13">
-    <link rel="stylesheet" href="signature.css">
-    <!-- Theme Controller (Anti-flash) -->
+    <title>Tanda Tangan PDF &amp; TTD QR | Omni PDF</title>
+    <meta name="description" content="Tambahkan tanda tangan digital atau stempel QR kriptografi HMAC-SHA256 ke dokumen PDF langsung di browser tanpa menyimpan file di server.">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="signature.css?v=4">
     <script src="theme.js?v=9"></script>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Pacifico&family=Great+Vibes&family=Sacramento&display=swap" rel="stylesheet">
     <link rel="manifest" href="manifest.json">
-    <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-
-    <!-- Open Graph / WhatsApp / Facebook Share -->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Omni PDF">
-    <meta property="og:title" content="Omni PDF — All-in-One Online PDF Suite">
-    <meta property="og:description" content="Platform pengolah dokumen PDF terlengkap 100% in-browser & privat. Gabungkan, edit teks langsung, pisahkan, OCR searchable, kompres, dan tanda tangan PDF tanpa upload ke server.">
-    <meta property="og:image" content="https://pdf-merger-kappa-ashy.vercel.app/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="675">
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Omni PDF — All-in-One Online PDF Suite">
-    <meta name="twitter:description" content="Platform pengolah dokumen PDF terlengkap 100% in-browser & privat. Gabungkan, edit teks langsung, pisahkan, OCR searchable, kompres, dan tanda tangan PDF.">
-    <meta name="twitter:image" content="https://pdf-merger-kappa-ashy.vercel.app/og-image.png">
 </head>
 <body>
-        <!-- Universal Navbar -->
+    <!-- Universal Navbar -->
     <nav class="site-navbar">
         <div class="nav-container">
             <a href="index.html" class="nav-brand">
-                <span class="brand-icon">📄</span>
+                <i class="ph ph-file-pdf" aria-hidden="true"></i>
                 <span>Omni PDF</span>
             </a>
             <div class="nav-tabs">
-                <a href="index.html" class="nav-tab">🏠 Beranda</a>
-                <a href="signature.html" class="nav-tab active">🖋️ Tanda Tangan</a>
+                <a href="index.html" class="nav-tab">
+                    <i class="ph ph-house" aria-hidden="true"></i>
+                    <span>Beranda</span>
+                </a>
+                <a href="signature.html" class="nav-tab active">
+                    <i class="ph ph-signature" aria-hidden="true"></i>
+                    <span>Tanda Tangan &amp; QR</span>
+                </a>
                 <div class="nav-dropdown">
-                    <button class="nav-dropdown-btn" onclick="toggleToolsDropdown(event)">
-                        <span>🛠️ Semua Alat (16)</span>
-                        <span style="font-size: 0.75rem;">▼</span>
+                    <button type="button" class="nav-dropdown-btn" onclick="toggleToolsDropdown(event)">
+                        <i class="ph ph-squares-four" aria-hidden="true"></i>
+                        <span>Semua Alat (17)</span>
+                        <i class="ph ph-caret-down" aria-hidden="true"></i>
                     </button>
                     <div class="nav-dropdown-menu">
                         <div class="mega-menu-grid">
                             <div>
-                                <div class="mega-category-title">🗂️ Organisir &amp; Susun</div>
-                                <a href="organize-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🗂️</span><div class="mega-item-text"><span class="mega-item-title">Susun &amp; Gabung PDF</span><span class="mega-item-desc">Satukan, urut &amp; putar hal</span></div></a>
-                                <a href="split-pdf.html" class="mega-menu-item"><span class="mega-item-icon">✂️</span><div class="mega-item-text"><span class="mega-item-title">Pisahkan PDF</span><span class="mega-item-desc">Ekstrak hal / ZIP</span></div></a>
-                                <a href="crop-pdf.html" class="mega-menu-item"><span class="mega-item-icon">📐</span><div class="mega-item-text"><span class="mega-item-title">Crop PDF</span><span class="mega-item-desc">Potong margin dokumen</span></div></a>
+                                <div class="mega-category-title">Organisir &amp; Susun</div>
+                                <a href="organize-pdf.html" class="mega-menu-item"><i class="ph ph-stack mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Susun &amp; Gabung PDF</span><span class="mega-item-desc">Satukan, urut, putar halaman</span></div></a>
+                                <a href="split-pdf.html" class="mega-menu-item"><i class="ph ph-scissors mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Pisahkan PDF</span><span class="mega-item-desc">Ekstrak halaman atau ZIP</span></div></a>
+                                <a href="crop-pdf.html" class="mega-menu-item"><i class="ph ph-crop mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Crop PDF</span><span class="mega-item-desc">Potong margin dokumen</span></div></a>
                             </div>
                             <div>
-                                <div class="mega-category-title">🔄 Konversi Dokumen</div>
-                                <a href="image-to-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🖼️</span><div class="mega-item-text"><span class="mega-item-title">Gambar ke PDF</span><span class="mega-item-desc">JPG/PNG ke PDF</span></div></a>
-                                <a href="pdf-to-image.html" class="mega-menu-item"><span class="mega-item-icon">📷</span><div class="mega-item-text"><span class="mega-item-title">PDF ke Gambar</span><span class="mega-item-desc">Ekstrak JPG/PNG</span></div></a>
-                                <a href="word-to-pdf.html" class="mega-menu-item"><span class="mega-item-icon">📄</span><div class="mega-item-text"><span class="mega-item-title">Word ke PDF</span><span class="mega-item-desc">DOCX ke PDF</span></div></a>
-                                <a href="excel-to-pdf.html" class="mega-menu-item"><span class="mega-item-icon">📊</span><div class="mega-item-text"><span class="mega-item-title">Excel ke PDF</span><span class="mega-item-desc">XLSX ke PDF</span></div></a>
-                                <a href="ocr-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔍</span><div class="mega-item-text"><span class="mega-item-title">OCR Teks AI</span><span class="mega-item-desc">Salin teks scan</span></div></a>
+                                <div class="mega-category-title">Konversi Dokumen</div>
+                                <a href="image-to-pdf.html" class="mega-menu-item"><i class="ph ph-image mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Gambar ke PDF</span><span class="mega-item-desc">JPG/PNG ke PDF</span></div></a>
+                                <a href="pdf-to-image.html" class="mega-menu-item"><i class="ph ph-file-image mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">PDF ke Gambar</span><span class="mega-item-desc">Ekstrak JPG/PNG</span></div></a>
+                                <a href="word-to-pdf.html" class="mega-menu-item"><i class="ph ph-file-doc mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Word ke PDF</span><span class="mega-item-desc">DOCX ke PDF</span></div></a>
+                                <a href="excel-to-pdf.html" class="mega-menu-item"><i class="ph ph-file-xls mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Excel ke PDF</span><span class="mega-item-desc">XLSX ke PDF</span></div></a>
+                                <a href="ocr-pdf.html" class="mega-menu-item"><i class="ph ph-scan mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">OCR Teks AI</span><span class="mega-item-desc">Salin teks hasil scan</span></div></a>
                             </div>
                             <div>
-                                <div class="mega-category-title">✍️ Edit &amp; Tanda Tangan</div>
-                                <a href="edit-pdf.html" class="mega-menu-item"><span class="mega-item-icon">✍️</span><div class="mega-item-text"><span class="mega-item-title">Edit Dokumen</span><span class="mega-item-desc">Teks, gambar, sorot</span></div></a>
-                                <a href="signature.html" class="mega-menu-item active"><span class="mega-item-icon">🖋️</span><div class="mega-item-text"><span class="mega-item-title">Tanda Tangan</span><span class="mega-item-desc">Sign &amp; paraf PDF</span></div></a>
-                                <a href="watermark-pdf.html" class="mega-menu-item"><span class="mega-item-icon">💧</span><div class="mega-item-text"><span class="mega-item-title">Watermark</span><span class="mega-item-desc">Cap teks &amp; logo</span></div></a>
-                                <a href="page-number-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔢</span><div class="mega-item-text"><span class="mega-item-title">Nomor Halaman</span><span class="mega-item-desc">Penomoran otomatis</span></div></a>
+                                <div class="mega-category-title">Edit &amp; Tanda Tangan</div>
+                                <a href="edit-pdf.html" class="mega-menu-item"><i class="ph ph-pencil-simple-line mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Edit Dokumen</span><span class="mega-item-desc">Teks, gambar, sorot</span></div></a>
+                                <a href="qr-signature.html" class="mega-menu-item"><i class="ph ph-qr-code mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">TTD QR &amp; Verifikasi</span><span class="mega-item-desc">QR polos &amp; cek keaslian</span></div></a>
+                                <a href="signature.html" class="mega-menu-item active"><i class="ph ph-signature mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Tanda Tangan &amp; QR</span><span class="mega-item-desc">Paraf &amp; stempel QR</span></div></a>
+                                <a href="verify-qr.html" class="mega-menu-item"><i class="ph ph-shield-check mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Verifikasi TTD QR</span><span class="mega-item-desc">Cek keaslian QR PDF</span></div></a>
+                                <a href="watermark-pdf.html" class="mega-menu-item"><i class="ph ph-drop mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Watermark</span><span class="mega-item-desc">Cap teks &amp; logo</span></div></a>
+                                <a href="page-number-pdf.html" class="mega-menu-item"><i class="ph ph-hash mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Nomor Halaman</span><span class="mega-item-desc">Penomoran otomatis</span></div></a>
                             </div>
                             <div>
-                                <div class="mega-category-title">🔒 Keamanan &amp; Optimasi</div>
-                                <a href="compress-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🗜️</span><div class="mega-item-text"><span class="mega-item-title">Kompres PDF</span><span class="mega-item-desc">Kecilkan ukuran</span></div></a>
-                                <a href="protect-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔒</span><div class="mega-item-text"><span class="mega-item-title">Kunci Password</span><span class="mega-item-desc">Enkripsi aman</span></div></a>
-                                <a href="unlock-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔓</span><div class="mega-item-text"><span class="mega-item-title">Buka Password</span><span class="mega-item-desc">Hapus proteksi PDF</span></div></a>
+                                <div class="mega-category-title">Keamanan &amp; Optimasi</div>
+                                <a href="compress-pdf.html" class="mega-menu-item"><i class="ph ph-arrows-in-simple mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Kompres PDF</span><span class="mega-item-desc">Kecilkan ukuran file</span></div></a>
+                                <a href="protect-pdf.html" class="mega-menu-item"><i class="ph ph-lock-simple mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Kunci Password</span><span class="mega-item-desc">Enkripsi AES-256</span></div></a>
+                                <a href="unlock-pdf.html" class="mega-menu-item"><i class="ph ph-lock-simple-open mega-item-icon" aria-hidden="true"></i><div class="mega-item-text"><span class="mega-item-title">Buka Password</span><span class="mega-item-desc">Hapus proteksi PDF</span></div></a>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="nav-actions">
-                <span class="security-badge">🔒 100% In-Browser</span>
-                <button class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+                <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Ganti tema gelap atau terang">
                     <span class="theme-icon">🌙</span><span class="theme-label">Dark</span>
                 </button>
             </div>
         </div>
     </nav>
 
-    <!-- Main Container -->
+    <!-- Main Workspace -->
     <main class="main-wrapper">
         <div class="container sig-container">
 
-            <!-- Header -->
-            <div class="header">
-                <h1>✍️ Studio Tanda Tangan PDF</h1>
-                <p>Tambahkan tanda tangan digital ke dokumen PDF Anda — cepat, presisi, dan aman.<br>File <strong>tidak dikirim ke server</strong>, seluruh proses diolah 100% di browser Anda.</p>
-            </div>
+            <!-- Left-Aligned Compact Tool Header -->
+            <header class="tool-topbar">
+                <div class="tool-topbar-copy">
+                    <h1>Tanda Tangan PDF &amp; Stempel QR</h1>
+                    <p>Bubuhkan paraf visual atau stempel QR HMAC-SHA256 langsung di browser tanpa menyimpan file Anda.</p>
+                </div>
+                <div class="tool-topbar-actions">
+                    <a href="verify-qr.html" class="tool-link-btn">
+                        <i class="ph ph-shield-check" aria-hidden="true"></i>
+                        <span>Verifikasi TTD QR</span>
+                        <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </header>
 
-            <!-- Upload Area (Shown when no PDF is loaded) -->
-            <div id="uploadView" class="sig-upload-view">
-                <div class="upload-area" id="dropZone">
-                    <div class="upload-icon">📄</div>
-                    <p class="upload-title">Drag & Drop file PDF di sini</p>
-                    <p class="upload-sub">atau pilih dari perangkat / Google Drive</p>
-                    <input type="file" id="pdfInput" accept=".pdf" hidden>
-                    <div class="upload-btn-group">
-                        <button class="btn btn-primary" onclick="document.getElementById('pdfInput').click()">
-                            Pilih Dokumen PDF
+            <!-- Upload View: Asymmetric 2-Column Split (Tool Left, Spec Rail Right) -->
+            <section id="uploadView" class="sig-upload-split" aria-label="Unggah Dokumen PDF">
+                <div class="upload-area sig-dropzone" id="dropZone">
+                    <div class="sig-drop-icon" aria-hidden="true">
+                        <i class="ph ph-file-arrow-up"></i>
+                    </div>
+                    <h2 class="sig-drop-title">Pilih atau jatuhkan dokumen PDF</h2>
+                    <p class="sig-drop-sub">Mendukung multi-halaman. Seluruh rendering berlangsung lokal di perangkat Anda.</p>
+                    <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden>
+                    <div class="sig-drop-actions">
+                        <button type="button" class="btn btn-primary sig-btn-tall" onclick="document.getElementById('pdfInput').click()">
+                            <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                            <span>Pilih PDF</span>
                         </button>
-                        <button class="btn-gdrive" onclick="pickPDFFromGDrive()">
-                            <svg viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
-                            Google Drive
+                        <button type="button" class="btn-gdrive sig-btn-tall" onclick="pickPDFFromGDrive()">
+                            <svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
+                            <span>Google Drive</span>
                         </button>
                     </div>
                 </div>
-            </div>
+
+                <!-- Quiet Hairline Spec Rail (No Cards) -->
+                <aside class="sig-spec-rail" aria-label="Spesifikasi Penandatanganan">
+                    <div class="sig-spec-row">
+                        <div class="sig-spec-label">
+                            <i class="ph ph-qr-code" aria-hidden="true"></i>
+                            <span>Stempel QR Terverifikasi</span>
+                        </div>
+                        <p>Menyematkan ID unik, stempel waktu UTC, sidik jari SHA-256 file asli, dan tanda tangan kriptografi HMAC-SHA256.</p>
+                    </div>
+                    <div class="sig-spec-row">
+                        <div class="sig-spec-label">
+                            <i class="ph ph-pen-nib" aria-hidden="true"></i>
+                            <span>Empat Mode Tanda Tangan</span>
+                        </div>
+                        <p>Goreskan langsung di kanvas, ketik font kaligrafi, unggah foto paraf dengan hapus latar kertas, atau buat TTD QR.</p>
+                    </div>
+                    <div class="sig-spec-row">
+                        <div class="sig-spec-label">
+                            <i class="ph ph-shield-check" aria-hidden="true"></i>
+                            <span>Audit Mandiri Tanpa Database</span>
+                        </div>
+                        <p>Penerima dapat memindai QR dari ponsel atau mengunggah file PDF di halaman <a href="verify-qr.html">Verifikasi TTD QR</a>.</p>
+                    </div>
+                </aside>
+            </section>
 
             <!-- Studio 2-Column Layout (Shown when PDF is loaded) -->
             <div id="studioView" class="sig-studio-layout hidden">
 
                 <!-- Column 1: Document Viewport Panel (Left) -->
-                <div class="sig-viewport-panel">
+                <section class="sig-viewport-panel" aria-label="Pratinjau Dokumen PDF">
                     <div class="sig-viewport-toolbar">
                         <div class="sig-page-nav">
-                            <button class="sig-page-btn" id="prevPageBtn" onclick="changePage(-1)" title="Halaman Sebelumnya">◀</button>
-                            <span>Halaman <strong id="curPageNum">1</strong> / <strong id="totalPageNum">1</strong></span>
-                            <button class="sig-page-btn" id="nextPageBtn" onclick="changePage(1)" title="Halaman Berikutnya">▶</button>
+                            <button type="button" class="sig-page-btn" id="prevPageBtn" onclick="changePage(-1)" aria-label="Halaman sebelumnya" title="Halaman sebelumnya">
+                                <i class="ph ph-caret-left" aria-hidden="true"></i>
+                            </button>
+                            <span class="sig-page-counter">Hal <strong id="curPageNum">1</strong> / <strong id="totalPageNum">1</strong></span>
+                            <button type="button" class="sig-page-btn" id="nextPageBtn" onclick="changePage(1)" aria-label="Halaman berikutnya" title="Halaman berikutnya">
+                                <i class="ph ph-caret-right" aria-hidden="true"></i>
+                            </button>
                         </div>
+
+                        <!-- Inline Quiet Progress Breadcrumb -->
+                        <div class="sig-inline-status" aria-label="Tahap pengerjaan">
+                            <span class="sig-crumb completed" id="stepUpload">1. Dokumen</span>
+                            <span class="sig-crumb-sep" aria-hidden="true">/</span>
+                            <span class="sig-crumb active" id="stepCreate">2. Buat TTD</span>
+                            <span class="sig-crumb-sep" aria-hidden="true">/</span>
+                            <span class="sig-crumb" id="stepPlace">3. Posisi &amp; Simpan</span>
+                        </div>
+
                         <div class="sig-zoom-controls">
-                            <span>Zoom:</span>
-                            <button class="sig-zoom-btn" onclick="zoomDoc(-0.1)" title="Zoom Out">−</button>
+                            <button type="button" class="sig-zoom-btn" onclick="zoomDoc(-0.1)" aria-label="Perkecil tampilan" title="Perkecil">
+                                <i class="ph ph-minus" aria-hidden="true"></i>
+                            </button>
                             <span class="sig-zoom-val" id="zoomVal">100%</span>
-                            <button class="sig-zoom-btn" onclick="zoomDoc(0.1)" title="Zoom In">+</button>
-                            <button class="sig-zoom-btn" onclick="zoomFit()" title="Fit to Screen">Fit</button>
+                            <button type="button" class="sig-zoom-btn" onclick="zoomDoc(0.1)" aria-label="Perbesar tampilan" title="Perbesar">
+                                <i class="ph ph-plus" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="sig-zoom-btn" onclick="zoomFit()" title="Pas lebar layar">Fit</button>
                         </div>
                     </div>
 
                     <div class="sig-canvas-scroll-wrap" id="canvasScrollWrap">
                         <div id="pdfPreviewContainer" class="pdf-preview-container">
                             <canvas id="pdfPreviewCanvas"></canvas>
-                            <div id="signatureOverlay" class="sig-overlay hidden">
-                                <img id="signaturePreview" src="" alt="Tanda Tangan" draggable="false">
+                            <div id="signatureOverlay" class="sig-overlay hidden" tabindex="0" aria-label="Area tanda tangan. Seret atau gunakan tombol panah di panel kanan untuk menggeser posisi.">
+                                <img id="signaturePreview" src="" alt="Pratinjau tanda tangan" draggable="false">
                                 <div class="resize-handle" id="resizeHandle" title="Tarik untuk mengubah ukuran"></div>
                             </div>
                         </div>
@@ -152,63 +199,75 @@
 
                     <div class="sig-viewport-footer">
                         <div class="sig-coords-info">
-                            <span>X: <strong id="posX">50</strong>px</span>
-                            <span>Y: <strong id="posY">50</strong>px</span>
-                            <span>Ukuran: <strong id="posW">150</strong>px</span>
+                            <span>X <strong id="posX">50</strong></span>
+                            <span>Y <strong id="posY">50</strong></span>
+                            <span>W <strong id="posW">150</strong>px</span>
                         </div>
-                        <span style="font-size: 0.78rem;">💡 Drag tanda tangan & tarik sudut untuk resize</span>
+                        <span class="sig-footer-tip">Seret stempel pada dokumen atau tarik titik sudut kanan bawah.</span>
                     </div>
-                </div>
+                </section>
 
-                <!-- Column 2: Sidebar Tools Panel (Right) -->
-                <div class="sig-sidebar-panel">
+                <!-- Column 2: Hairline Inspector Rail (Right) -->
+                <aside class="sig-sidebar-panel" aria-label="Panel Kontrol Tanda Tangan">
 
-                    <!-- Document Summary -->
-                    <div class="sig-sidebar-card">
+                    <!-- Document Summary Row -->
+                    <div class="sig-panel-block sig-doc-row">
                         <div class="sig-doc-info-row">
+                            <i class="ph ph-file-pdf sig-doc-glyph" aria-hidden="true"></i>
                             <div class="sig-doc-meta">
                                 <div class="sig-doc-name" id="docName">document.pdf</div>
-                                <div class="sig-doc-sub" id="docMeta">1.2 MB · 5 Halaman</div>
+                                <div class="sig-doc-sub" id="docMeta">0 KB</div>
                             </div>
-                            <button class="btn btn-danger-outline btn-sm" onclick="clearPDF()">🔄 Ganti</button>
+                            <button type="button" class="btn btn-secondary sig-btn-compact" onclick="clearPDF()">Ganti</button>
                         </div>
                     </div>
 
-                    <!-- Signature Creator Drawer -->
-                    <div class="sig-sidebar-card">
-                        <div class="sig-section-title">
-                            <span>✍️ Buat Tanda Tangan</span>
+                    <!-- Signature Creator Block -->
+                    <div class="sig-panel-block">
+                        <div class="sig-block-heading">Metode Tanda Tangan</div>
+
+                        <div class="tab-group" role="tablist" aria-label="Metode pembuatan tanda tangan">
+                            <button type="button" role="tab" aria-selected="true" aria-controls="tabDraw" class="tab-btn active" id="tabBtnDraw" onclick="switchTab('draw', this)">
+                                <i class="ph ph-pen-nib" aria-hidden="true"></i>
+                                <span>Gambar</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tabType" class="tab-btn" id="tabBtnType" onclick="switchTab('type', this)">
+                                <i class="ph ph-text-t" aria-hidden="true"></i>
+                                <span>Ketik</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tabUpload" class="tab-btn" id="tabBtnUpload" onclick="switchTab('upload', this)">
+                                <i class="ph ph-image" aria-hidden="true"></i>
+                                <span>Upload</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="tabQr" class="tab-btn" id="tabBtnQr" onclick="switchTab('qr', this)">
+                                <i class="ph ph-qr-code" aria-hidden="true"></i>
+                                <span>TTD QR</span>
+                            </button>
                         </div>
 
-                        <div class="tab-group">
-                            <button class="tab-btn active" id="tabBtnDraw" onclick="switchTab('draw', this)">✏️ Gambar</button>
-                            <button class="tab-btn" id="tabBtnType" onclick="switchTab('type', this)">⌨️ Ketik</button>
-                            <button class="tab-btn" id="tabBtnUpload" onclick="switchTab('upload', this)">🖼️ Upload</button>
-                            <button class="tab-btn" id="tabBtnQr" onclick="switchTab('qr', this)">📱 TTD QR</button>
-                        </div>
-
-                        <!-- Tab: Gambar (Draw) -->
-                        <div class="tab-content active" id="tabDraw">
+                        <!-- Tab: Gambar -->
+                        <div class="tab-content active" id="tabDraw" role="tabpanel" aria-labelledby="tabBtnDraw">
                             <div class="canvas-wrapper" id="canvasWrapper">
                                 <canvas id="signatureCanvas"></canvas>
-                                <p class="canvas-hint" id="canvasHint">Tulis tanda tangan di sini</p>
+                                <p class="canvas-hint" id="canvasHint">Goreskan tanda tangan di sini</p>
                             </div>
                             <div class="canvas-controls">
-                                <label>Tinta:</label>
-                                <input type="color" id="penColor" value="#000000">
-                                <label>Tebal:</label>
-                                <input type="range" id="penSize" min="1" max="10" value="3" style="width: 70px;">
-                                <button class="btn btn-secondary-sm" onclick="clearCanvas()" style="margin-left: auto;">🗑️ Hapus</button>
+                                <label for="penColor">Tinta</label>
+                                <input type="color" id="penColor" value="#09090b">
+                                <label for="penSize">Tebal</label>
+                                <input type="range" id="penSize" min="1" max="10" value="3" style="width: 72px;">
+                                <button type="button" class="btn btn-secondary sig-btn-compact" onclick="clearCanvas()" style="margin-left: auto;">Hapus</button>
                             </div>
                         </div>
 
-                        <!-- Tab: Ketik (Type) -->
-                        <div class="tab-content" id="tabType">
+                        <!-- Tab: Ketik -->
+                        <div class="tab-content" id="tabType" role="tabpanel" aria-labelledby="tabBtnType">
                             <div class="type-wrapper">
-                                <input type="text" id="typeInput" class="type-text-input"
-                                    placeholder="Ketik nama Anda..." oninput="updateTypeSignature()">
+                                <label for="typeInput" class="sr-only">Nama tanda tangan</label>
+                                <input type="text" id="typeInput" class="type-text-input" placeholder="Ketik nama lengkap Anda..." oninput="updateTypeSignature()">
                                 <div class="type-options">
                                     <div class="option-row">
+                                        <label for="fontSelect" class="sr-only">Pilih font</label>
                                         <select id="fontSelect" onchange="updateTypeSignature()">
                                             <option value="Dancing Script">Dancing Script</option>
                                             <option value="Pacifico">Pacifico</option>
@@ -217,7 +276,8 @@
                                         </select>
                                     </div>
                                     <div class="option-row">
-                                        <input type="color" id="typeColor" value="#000000" oninput="updateTypeSignature()">
+                                        <label for="typeColor" class="sr-only">Warna tinta</label>
+                                        <input type="color" id="typeColor" value="#09090b" oninput="updateTypeSignature()">
                                     </div>
                                 </div>
                                 <canvas id="typeCanvas"></canvas>
@@ -225,108 +285,116 @@
                         </div>
 
                         <!-- Tab: Upload -->
-                        <div class="tab-content" id="tabUpload">
-                            <div class="upload-sig-area" id="uploadSigArea" onclick="document.getElementById('sigImageInput').click()">
-                                <p>📁 Klik untuk upload foto tanda tangan</p>
-                                <p class="upload-sig-hint">PNG / JPG / WebP</p>
+                        <div class="tab-content" id="tabUpload" role="tabpanel" aria-labelledby="tabBtnUpload">
+                            <div class="upload-sig-area" id="uploadSigArea" onclick="document.getElementById('sigImageInput').click()" role="button" tabindex="0">
+                                <p>Pilih foto tanda tangan</p>
+                                <p class="upload-sig-hint">PNG, JPG, atau WebP</p>
                                 <input type="file" id="sigImageInput" accept="image/*" hidden>
                             </div>
                             <canvas id="uploadCanvas" class="upload-preview-canvas hidden"></canvas>
-                            <button class="magic-btn-clean hidden" id="magicCleanBtn" onclick="autoCleanSignatureBackground()">
-                                ✨ Hapus Background Kertas Putih
+                            <button type="button" class="magic-btn-clean hidden" id="magicCleanBtn" onclick="autoCleanSignatureBackground()">
+                                Hapus Latar Kertas Putih
                             </button>
                         </div>
 
-                        <!-- Tab: TTD QR (Stateless Cryptographic QR Stamp) -->
-                        <div class="tab-content" id="tabQr">
+                        <!-- Tab: TTD QR -->
+                        <div class="tab-content" id="tabQr" role="tabpanel" aria-labelledby="tabBtnQr">
                             <div class="qr-sign-form">
                                 <div class="qr-field">
-                                    <label for="qrSignerName">Nama Penandatangan <span style="color: var(--danger);">*</span></label>
-                                    <input type="text" id="qrSignerName" class="type-text-input" placeholder="Contoh: Budi Santoso" maxlength="80" oninput="onQrFormInput()">
+                                    <label for="qrSignerName">Nama Penandatangan <span class="req-star" aria-hidden="true">*</span></label>
+                                    <input type="text" id="qrSignerName" class="type-text-input" placeholder="Contoh: Raka Pratama" maxlength="80" autocomplete="name" aria-required="true" aria-describedby="qrSignerNameError" oninput="onQrFormInput()" onblur="validateQrSignerName()">
+                                    <p id="qrSignerNameError" class="field-error-msg hidden" role="alert">Nama penandatangan wajib diisi.</p>
                                 </div>
                                 <div class="qr-field">
                                     <label for="qrSignerRole">Jabatan / Instansi</label>
-                                    <input type="text" id="qrSignerRole" class="type-text-input" placeholder="Contoh: Manajer Operasional · PT Maju" maxlength="80">
+                                    <input type="text" id="qrSignerRole" class="type-text-input" placeholder="Contoh: Kepala Operasional, PT Sinar Karya" maxlength="80">
                                 </div>
                                 <div class="qr-field">
-                                    <label for="qrDocTitle">Judul / No. Dokumen</label>
-                                    <input type="text" id="qrDocTitle" class="type-text-input" placeholder="Otomatis dari nama PDF" maxlength="100">
+                                    <label for="qrDocTitle">Judul / Nomor Dokumen</label>
+                                    <input type="text" id="qrDocTitle" class="type-text-input" placeholder="Terisi otomatis dari nama file PDF" maxlength="100">
                                 </div>
                                 <div class="qr-field">
                                     <label for="qrNote">Catatan Singkat (Opsional)</label>
                                     <input type="text" id="qrNote" class="type-text-input" placeholder="Contoh: Disetujui secara elektronik" maxlength="120">
                                 </div>
                                 <div class="qr-field">
-                                    <label for="qrStampStyle">Gaya Stempel QR</label>
+                                    <label for="qrStampStyle">Format Stempel</label>
                                     <select id="qrStampStyle" class="qr-select">
-                                        <option value="card" selected>🪪 Kartu Stempel (QR + Info Penandatangan)</option>
-                                        <option value="minimal">⬛ QR Minimalis (QR + ID Singkat)</option>
+                                        <option value="card" selected>Kartu Stempel (QR + Info Penandatangan)</option>
+                                        <option value="minimal">QR Minimalis (Kode QR + ID)</option>
                                     </select>
                                 </div>
-                                <canvas id="qrStampCanvas" class="qr-preview-canvas hidden"></canvas>
-                                <div id="qrMetaResult" class="qr-meta-result hidden"></div>
+                                <p class="qr-helper-note">Hash SHA-256 dokumen dihitung di browser lalu ditandatangani HMAC-SHA256 secara stateless.</p>
+                                <canvas id="qrStampCanvas" class="qr-preview-canvas hidden" aria-label="Pratinjau stempel tanda tangan QR"></canvas>
+                                <div id="qrMetaResult" class="qr-meta-result hidden" role="status" aria-live="polite"></div>
                                 <div id="qrHiddenRender" style="position: fixed; left: -9999px; top: -9999px; pointer-events: none;"></div>
-                                <div class="qr-verify-footer-link">
-                                    <a href="verify-qr.html" target="_blank" rel="noopener">🔍 Buka Halaman Verifikasi TTD QR ↗</a>
-                                </div>
                             </div>
                         </div>
 
-                        <button class="btn btn-primary btn-full" id="useSignatureBtn" onclick="useSignature()" disabled style="margin-top: 14px;">
-                            ✅ Pasang Tanda Tangan
+                        <button type="button" class="btn btn-primary btn-full sig-btn-tall" id="useSignatureBtn" onclick="useSignature()" disabled style="margin-top: 14px;">
+                            Pasang Tanda Tangan
                         </button>
                     </div>
 
-                    <!-- Signature Properties & Actions -->
-                    <div class="sig-sidebar-card">
-                        <div class="sig-section-title">
-                            <span>⚙️ Pengaturan Tanda Tangan</span>
-                            <button class="btn btn-secondary-sm" onclick="resetPosition()">↺ Reset</button>
+                    <!-- Position & Scale Controls -->
+                    <div class="sig-panel-block">
+                        <div class="sig-block-head-row">
+                            <span class="sig-block-heading" style="margin: 0;">Ukuran &amp; Posisi</span>
+                            <button type="button" class="btn btn-secondary sig-btn-compact" onclick="resetPosition()">Reset</button>
                         </div>
                         <div class="sig-control-group">
                             <div class="sig-control-row">
-                                <label for="sigSize">Ukuran:</label>
-                                <input type="range" id="sigSize" min="40" max="500" value="150" oninput="updateSigSize(this.value)">
-                                <span id="sigSizeLabel" style="font-size: 0.8rem; font-weight: 700; min-width: 40px;">150px</span>
+                                <label for="sigSize">Lebar</label>
+                                <input type="range" id="sigSize" min="60" max="460" value="150" oninput="updateSigSize(this.value)">
+                                <span id="sigSizeLabel" class="sig-mono-val">150px</span>
+                            </div>
+                            <div class="sig-nudge-row" aria-label="Kontrol geser posisi">
+                                <span class="sig-nudge-label">Geser 10px</span>
+                                <div class="sig-nudge-btns">
+                                    <button type="button" class="sig-nudge-btn" onclick="nudgeSignature(-10, 0)" aria-label="Geser kiri" title="Geser kiri"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>
+                                    <button type="button" class="sig-nudge-btn" onclick="nudgeSignature(0, -10)" aria-label="Geser atas" title="Geser atas"><i class="ph ph-arrow-up" aria-hidden="true"></i></button>
+                                    <button type="button" class="sig-nudge-btn" onclick="nudgeSignature(0, 10)" aria-label="Geser bawah" title="Geser bawah"><i class="ph ph-arrow-down" aria-hidden="true"></i></button>
+                                    <button type="button" class="sig-nudge-btn" onclick="nudgeSignature(10, 0)" aria-label="Geser kanan" title="Geser kanan"><i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Save & Download -->
-                    <div class="sig-sidebar-card">
-                        <div class="output-section" style="margin: 0 0 14px 0; padding: 12px 14px;">
-                            <label for="outputName">💾 Nama file output:</label>
+                    <!-- Export & Save -->
+                    <div class="sig-panel-block">
+                        <div class="sig-field-stack">
+                            <label for="outputName">Nama File Hasil</label>
                             <div class="output-input-row">
                                 <input type="text" id="outputName" class="output-input" value="signed_document" placeholder="nama_file">
                                 <span class="output-ext">.pdf</span>
                             </div>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <button class="btn btn-success btn-full btn-large" onclick="applySignatureAndDownload()">
-                                💾 Simpan &amp; Download PDF
+                        <div class="sig-save-actions">
+                            <button type="button" class="btn btn-success btn-full sig-btn-tall" onclick="applySignatureAndDownload()">
+                                <i class="ph ph-download-simple" aria-hidden="true"></i>
+                                <span>Unduh PDF</span>
                             </button>
-                            <button class="btn-gdrive-save" style="width: 100%; justify-content: center;" onclick="applySignatureAndSaveToGDrive()">
-                                <svg viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
-                                Simpan ke Google Drive
+                            <button type="button" class="btn-gdrive-save sig-btn-tall" style="width: 100%; justify-content: center;" onclick="applySignatureAndSaveToGDrive()">
+                                <svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
+                                <span>Simpan ke Drive</span>
                             </button>
                         </div>
-                        <div id="downloadStatus" class="status-box hidden"></div>
+                        <div id="downloadStatus" class="status-box hidden" role="status" aria-live="polite"></div>
                     </div>
 
-                </div>
+                </aside>
 
             </div>
 
-            <!-- Footer -->
-            <div class="footer">
-                <p>🔒 100% Aman · 🆓 Gratis · ⚡ Cepat · Tidak perlu login</p>
-            </div>
+            <footer class="footer">
+                <p>Pemrosesan lokal di browser. Dokumen tidak disimpan di server.</p>
+            </footer>
 
         </div>
     </main>
 
     <script src="gdrive-config.js?v=4"></script>
     <script src="gdrive-picker.js?v=4"></script>
-    <script src="signature.js?v=3"></script>
+    <script src="signature.js?v=4"></script>
 </body>
 </html>

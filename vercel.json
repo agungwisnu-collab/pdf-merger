@@ -4,6 +4,7 @@
   "rewrites": [
     { "source": "/api/true-edit", "destination": "/api/true_edit" },
     { "source": "/api/qr-sign", "destination": "/api/qr_sign" },
+    { "source": "/qr-signature", "destination": "/qr-signature.html" },
     { "source": "/verify-qr", "destination": "/verify-qr.html" },
     { "source": "/edit-pdf", "destination": "/edit-pdf.html" },
     { "source": "/merge-pdf", "destination": "/merge-pdf.html" },

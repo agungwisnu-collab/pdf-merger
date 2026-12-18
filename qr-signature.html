@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTD QR &amp; Verifikasi PDF | Omni PDF</title>
+    <meta name="description" content="Buat tanda tangan QR polos terverifikasi kriptografi HMAC-SHA256 pada PDF dan periksa keaslian dokumen dalam satu halaman cepat.">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="qr-signature.css?v=1">
+    <script src="theme.js?v=9"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+</head>
+<body>
+    <!-- Minimal POC Navbar (No External Menu Distractions) -->
+    <nav class="site-navbar">
+        <div class="nav-container">
+            <div class="nav-brand" style="cursor: default;">
+                <i class="ph ph-qr-code" aria-hidden="true"></i>
+                <span>Omni PDF</span>
+                <span class="qr-tag-plain" style="margin-left: 4px;">TTD QR</span>
+            </div>
+            <div class="nav-actions">
+                <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Ganti tema gelap atau terang">
+                    <span class="theme-icon">🌙</span><span class="theme-label">Dark</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-wrapper">
+        <div class="container qr-hub-container">
+
+            <!-- Left-Aligned Compact Header + Instant Primary Mode Switcher -->
+            <header class="qr-topbar">
+                <div class="qr-topbar-copy">
+                    <h1>Tanda Tangan QR &amp; Verifikasi</h1>
+                    <p>Tempel QR polos bertanda tangan kriptografi pada PDF atau periksa keaslian dokumen dalam satu tempat.</p>
+                </div>
+
+                <!-- Primary 2-Mode Switcher (Sign vs Verify) -->
+                <div class="qr-primary-switch" role="tablist" aria-label="Pilih mode TTD QR">
+                    <button type="button" role="tab" aria-selected="true" aria-controls="sectionSign" id="modeTabSign" class="qr-primary-tab active" onclick="switchPrimaryMode('sign')">
+                        <i class="ph ph-qr-code" aria-hidden="true"></i>
+                        <span>Buat TTD QR</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" aria-controls="sectionVerify" id="modeTabVerify" class="qr-primary-tab" onclick="switchPrimaryMode('verify')">
+                        <i class="ph ph-shield-check" aria-hidden="true"></i>
+                        <span>Verifikasi QR</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- ================================================================
+                 MODE 1: BUAT TTD QR POLOS
+                 ================================================================ -->
+            <section id="sectionSign" class="qr-mode-section active" role="tabpanel" aria-labelledby="modeTabSign">
+
+                <!-- State 1A: Upload PDF (Asymmetric Split) -->
+                <div id="qrUploadView" class="qr-asymmetric-split">
+                    <div class="qr-dropzone" id="qrPdfDropZone" role="region" aria-label="Area unggah PDF" onclick="document.getElementById('qrPdfInput').click()">
+                        <div class="qr-drop-glyph" aria-hidden="true">
+                            <i class="ph ph-file-arrow-up"></i>
+                        </div>
+                        <h2>Pilih atau jatuhkan file PDF</h2>
+                        <p>Dokumen diproses langsung di browser. File tidak pernah disimpan di server.</p>
+                        <input type="file" id="qrPdfInput" accept=".pdf,application/pdf" hidden>
+                        <div class="qr-drop-actions" onclick="event.stopPropagation()">
+                            <button type="button" class="btn btn-primary qr-btn-tall" onclick="document.getElementById('qrPdfInput').click()">
+                                <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                                <span>Pilih PDF</span>
+                            </button>
+                            <button type="button" class="btn-gdrive qr-btn-tall" onclick="pickQrPdfFromGDrive()">
+                                <svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
+                                <span>Google Drive</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hairline Guide Rail (High Learnability, Zero Cards) -->
+                    <aside class="qr-spec-rail" aria-label="Alur penggunaan TTD QR">
+                        <div class="qr-spec-row">
+                            <div class="qr-spec-head">
+                                <span class="qr-step-idx">1</span>
+                                <span>Unggah dokumen PDF</span>
+                            </div>
+                            <p>Pilih dokumen yang ingin dibubuhi tanda tangan QR, lalu tentukan halaman tujuannya.</p>
+                        </div>
+                        <div class="qr-spec-row">
+                            <div class="qr-spec-head">
+                                <span class="qr-step-idx">2</span>
+                                <span>Isi penandatangan &amp; terbitkan QR polos</span>
+                            </div>
+                            <p>Sistem membuat QR polos bersih dengan ID unik, stempel waktu UTC, dan tanda tangan HMAC-SHA256.</p>
+                        </div>
+                        <div class="qr-spec-row">
+                            <div class="qr-spec-head">
+                                <span class="qr-step-idx">3</span>
+                                <span>Klik lokasi QR &amp; unduh PDF</span>
+                            </div>
+                            <p>Atur letak QR dengan sekali klik pada halaman, tombol preset sudut, atau seret langsung lalu simpan.</p>
+                        </div>
+                    </aside>
+                </div>
+
+                <!-- State 1B: QR Signing Studio (2-Column: Document Left + Focused QR Inspector Right) -->
+                <div id="qrStudioView" class="qr-studio-grid hidden">
+
+                    <!-- Left: Document Preview & Direct Click/Drag Placement -->
+                    <div class="qr-viewport-panel">
+                        <div class="qr-viewport-toolbar">
+                            <div class="qr-page-nav">
+                                <button type="button" class="qr-icon-btn" id="qrPrevPageBtn" onclick="changeQrPage(-1)" aria-label="Halaman sebelumnya" title="Halaman sebelumnya">
+                                    <i class="ph ph-caret-left" aria-hidden="true"></i>
+                                </button>
+                                <span class="qr-page-label">Hal <strong id="qrCurPage">1</strong> / <strong id="qrTotalPage">1</strong></span>
+                                <button type="button" class="qr-icon-btn" id="qrNextPageBtn" onclick="changeQrPage(1)" aria-label="Halaman berikutnya" title="Halaman berikutnya">
+                                    <i class="ph ph-caret-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+
+                            <div class="qr-zoom-group">
+                                <button type="button" class="qr-icon-btn" onclick="zoomQrDoc(-0.1)" aria-label="Perkecil" title="Perkecil">
+                                    <i class="ph ph-minus" aria-hidden="true"></i>
+                                </button>
+                                <span class="qr-zoom-val" id="qrZoomVal">100%</span>
+                                <button type="button" class="qr-icon-btn" onclick="zoomQrDoc(0.1)" aria-label="Perbesar" title="Perbesar">
+                                    <i class="ph ph-plus" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="qr-icon-btn" onclick="zoomQrFit()" title="Pas lebar">Fit</button>
+                            </div>
+                        </div>
+
+                        <!-- Contextual Guidance Strip (Teaches user what to do next) -->
+                        <div class="qr-context-bar" id="qrContextBar" role="status" aria-live="polite">
+                            <i class="ph ph-info" aria-hidden="true"></i>
+                            <span id="qrContextText">Langkah berikutnya: isi Nama Penandatangan di panel kanan, lalu klik Terbitkan QR Polos.</span>
+                        </div>
+
+                        <div class="qr-canvas-stage" id="qrCanvasStage">
+                            <div id="qrPdfContainer" class="qr-pdf-container">
+                                <canvas id="qrPdfCanvas"></canvas>
+                                <div id="qrOverlay" class="qr-overlay hidden" tabindex="0" aria-label="Posisi kode QR polos. Seret, klik halaman, atau gunakan tombol geser di panel kanan.">
+                                    <img id="qrOverlayImg" src="" alt="Kode QR polos" draggable="false">
+                                    <div class="qr-resize-handle" id="qrResizeHandle" title="Tarik untuk mengubah ukuran QR"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="qr-viewport-footer">
+                            <div class="qr-coords-readout">
+                                <span>X <strong id="qrPosX">0</strong></span>
+                                <span>Y <strong id="qrPosY">0</strong></span>
+                                <span>Ukuran <strong id="qrPosSize">88</strong>px</span>
+                            </div>
+                            <span class="qr-footer-hint">Klik area dokumen untuk memindahkan QR secara instan</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Unified Hairline QR Inspector -->
+                    <aside class="qr-inspector-panel" aria-label="Pengaturan TTD QR Polos">
+
+                        <!-- Block 1: Active File -->
+                        <div class="qr-inspector-block">
+                            <div class="qr-file-row">
+                                <i class="ph ph-file-pdf qr-file-icon" aria-hidden="true"></i>
+                                <div class="qr-file-info">
+                                    <div class="qr-file-name" id="qrDocName">document.pdf</div>
+                                    <div class="qr-file-meta" id="qrDocMeta">0 KB</div>
+                                </div>
+                                <button type="button" class="btn btn-secondary qr-btn-sm" onclick="clearQrPdf()">Ganti</button>
+                            </div>
+                        </div>
+
+                        <!-- Block 2: Signer Data & Plain QR Generation -->
+                        <div class="qr-inspector-block">
+                            <div class="qr-block-title">
+                                <span>1. Data TTD QR Polos</span>
+                                <span class="qr-tag-plain">QR Polos</span>
+                            </div>
+
+                            <form class="qr-form-stack" onsubmit="event.preventDefault(); generatePlainQrStamp();" novalidate>
+                                <div class="qr-input-group">
+                                    <label for="signerNameInput">Nama Penandatangan <span class="req-mark" aria-hidden="true">*</span></label>
+                                    <input type="text" id="signerNameInput" class="qr-input" placeholder="Contoh: Raka Pratama" maxlength="80" autocomplete="name" aria-required="true" aria-describedby="signerNameErr" oninput="onSignerNameInput()" onblur="validateSignerName()">
+                                    <p id="signerNameErr" class="qr-err-text hidden" role="alert">Nama penandatangan wajib diisi.</p>
+                                </div>
+
+                                <div class="qr-input-group">
+                                    <label for="signerRoleInput">Jabatan / Instansi</label>
+                                    <input type="text" id="signerRoleInput" class="qr-input" placeholder="Contoh: Kepala Operasional, PT Sinar Karya" maxlength="80">
+                                </div>
+
+                                <!-- Progressive Disclosure for Optional Fields -->
+                                <details class="qr-optional-details">
+                                    <summary>
+                                        <span>Detail tambahan (Judul dokumen &amp; catatan)</span>
+                                        <i class="ph ph-caret-down" aria-hidden="true"></i>
+                                    </summary>
+                                    <div class="qr-optional-body">
+                                        <div class="qr-input-group">
+                                            <label for="docTitleInput">Judul / Nomor Dokumen</label>
+                                            <input type="text" id="docTitleInput" class="qr-input" placeholder="Otomatis dari nama PDF" maxlength="100">
+                                        </div>
+                                        <div class="qr-input-group">
+                                            <label for="signerNoteInput">Catatan Singkat</label>
+                                            <input type="text" id="signerNoteInput" class="qr-input" placeholder="Contoh: Disetujui secara elektronik" maxlength="120">
+                                        </div>
+                                    </div>
+                                </details>
+
+                                <button type="submit" class="btn btn-primary btn-full qr-btn-tall" id="generateQrBtn" disabled>
+                                    <i class="ph ph-qr-code" aria-hidden="true"></i>
+                                    <span>Terbitkan &amp; Pasang QR Polos</span>
+                                </button>
+                            </form>
+
+                            <!-- Generated Plain QR Preview & Instant Verify Action -->
+                            <div id="qrGeneratedBox" class="qr-generated-box hidden" role="status" aria-live="polite">
+                                <div class="qr-generated-top">
+                                    <img id="qrMiniThumb" src="" alt="Pratinjau QR polos" class="qr-mini-thumb">
+                                    <div class="qr-generated-info">
+                                        <span class="qr-gen-status" id="qrGenStatusTag">QR Terverifikasi</span>
+                                        <div class="qr-gen-id-row">
+                                            <code id="qrGenIdCode">OMNI-...</code>
+                                            <button type="button" class="qr-mini-copy" onclick="copyGeneratedQrId()">Salin</button>
+                                        </div>
+                                        <button type="button" class="qr-test-verify-link" onclick="openGeneratedInVerifyTab()">
+                                            <span>Uji di tab Verifikasi</span>
+                                            <i class="ph ph-arrow-right" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="qrRenderHost" style="position: fixed; left: -9999px; top: -9999px; pointer-events: none;"></div>
+                        </div>
+
+                        <!-- Block 3: Position & Size Controls (Quick Presets + Accessible Nudge) -->
+                        <div class="qr-inspector-block" id="qrPositionBlock">
+                            <div class="qr-block-title">
+                                <span>2. Posisi &amp; Ukuran QR</span>
+                            </div>
+
+                            <div class="qr-preset-group">
+                                <span class="qr-sub-label">Letak cepat</span>
+                                <div class="qr-preset-btns">
+                                    <button type="button" class="qr-preset-btn" onclick="placeQrPreset('bottom-left')">Kiri Bawah</button>
+                                    <button type="button" class="qr-preset-btn" onclick="placeQrPreset('bottom-center')">Tengah</button>
+                                    <button type="button" class="qr-preset-btn" onclick="placeQrPreset('bottom-right')">Kanan Bawah</button>
+                                </div>
+                            </div>
+
+                            <div class="qr-size-group">
+                                <div class="qr-size-head">
+                                    <label for="qrSizeRange">Ukuran QR</label>
+                                    <div class="qr-size-chips">
+                                        <button type="button" class="qr-chip-btn" onclick="setQrSize(64)">S</button>
+                                        <button type="button" class="qr-chip-btn active" onclick="setQrSize(88)">M</button>
+                                        <button type="button" class="qr-chip-btn" onclick="setQrSize(120)">L</button>
+                                    </div>
+                                </div>
+                                <div class="qr-slider-row">
+                                    <input type="range" id="qrSizeRange" min="48" max="220" value="88" oninput="setQrSize(parseInt(this.value, 10))">
+                                    <span id="qrSizeReadout" class="qr-mono-val">88px</span>
+                                </div>
+                            </div>
+
+                            <div class="qr-nudge-row" aria-label="Geser posisi QR 8 piksel">
+                                <span class="qr-sub-label">Geser presisi</span>
+                                <div class="qr-nudge-btns">
+                                    <button type="button" class="qr-icon-btn" onclick="nudgeQr(-8, 0)" aria-label="Geser kiri" title="Geser kiri"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>
+                                    <button type="button" class="qr-icon-btn" onclick="nudgeQr(0, -8)" aria-label="Geser atas" title="Geser atas"><i class="ph ph-arrow-up" aria-hidden="true"></i></button>
+                                    <button type="button" class="qr-icon-btn" onclick="nudgeQr(0, 8)" aria-label="Geser bawah" title="Geser bawah"><i class="ph ph-arrow-down" aria-hidden="true"></i></button>
+                                    <button type="button" class="qr-icon-btn" onclick="nudgeQr(8, 0)" aria-label="Geser kanan" title="Geser kanan"><i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Block 4: Export PDF -->
+                        <div class="qr-inspector-block">
+                            <div class="qr-block-title">
+                                <span>3. Simpan Dokumen</span>
+                            </div>
+                            <div class="qr-input-group" style="margin-bottom: 12px;">
+                                <label for="qrOutputName">Nama file hasil</label>
+                                <div class="output-input-row">
+                                    <input type="text" id="qrOutputName" class="output-input" value="dokumen_ttd_qr" placeholder="nama_file">
+                                    <span class="output-ext">.pdf</span>
+                                </div>
+                            </div>
+                            <div class="qr-export-actions">
+                                <button type="button" class="btn btn-success btn-full qr-btn-tall" id="downloadQrPdfBtn" onclick="exportSignedQrPdf()" disabled>
+                                    <i class="ph ph-download-simple" aria-hidden="true"></i>
+                                    <span>Unduh PDF</span>
+                                </button>
+                                <button type="button" class="btn-gdrive-save qr-btn-tall" id="gdriveQrPdfBtn" onclick="exportSignedQrToGDrive()" disabled style="width: 100%; justify-content: center;">
+                                    <svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
+                                    <span>Simpan ke Drive</span>
+                                </button>
+                            </div>
+                            <div id="qrExportStatus" class="status-box hidden" role="status" aria-live="polite"></div>
+                        </div>
+
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ================================================================
+                 MODE 2: VERIFIKASI TTD QR
+                 ================================================================ -->
+            <section id="sectionVerify" class="qr-mode-section" role="tabpanel" aria-labelledby="modeTabVerify">
+
+                <!-- Audit Certificate Result Panel -->
+                <div id="verifyResultSection" class="hidden" aria-live="polite"></div>
+
+                <!-- Verification Status -->
+                <div id="verifyStatusBox" class="status-box hidden" role="status" aria-live="polite" style="margin-bottom: 18px;"></div>
+
+                <div class="qr-asymmetric-split">
+                    <!-- Left: Focused 3-Method Verifier -->
+                    <div class="qr-verify-panel">
+                        <div class="qr-verify-modebar" role="tablist" aria-label="Pilih cara verifikasi">
+                            <button type="button" role="tab" aria-selected="true" aria-controls="vPanePdf" id="vTabPdf" class="qr-v-tab active" onclick="switchVerifySubTab('pdf', this)">
+                                <i class="ph ph-file-pdf" aria-hidden="true"></i>
+                                <span>Unggah PDF</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="vPaneCam" id="vTabCam" class="qr-v-tab" onclick="switchVerifySubTab('camera', this)">
+                                <i class="ph ph-camera" aria-hidden="true"></i>
+                                <span>Pindai Kamera</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" aria-controls="vPaneUrl" id="vTabUrl" class="qr-v-tab" onclick="switchVerifySubTab('url', this)">
+                                <i class="ph ph-link-simple" aria-hidden="true"></i>
+                                <span>Tempel Tautan</span>
+                            </button>
+                        </div>
+
+                        <div class="qr-verify-body">
+                            <!-- Sub-tab 1: Upload Signed PDF -->
+                            <div id="vPanePdf" class="qr-v-pane active" role="tabpanel" aria-labelledby="vTabPdf">
+                                <div class="qr-verify-drop" id="verifyPdfDrop" role="button" tabindex="0" onclick="document.getElementById('verifyPdfInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('verifyPdfInput').click();}">
+                                    <div class="qr-drop-glyph" aria-hidden="true">
+                                        <i class="ph ph-file-magnifying-glass"></i>
+                                    </div>
+                                    <h2>Pilih atau jatuhkan PDF bertanda tangan QR</h2>
+                                    <p>Membaca token metadata secara instan atau memindai gambar QR polos pada halaman jika file hasil cetak/scan.</p>
+                                    <span class="btn btn-primary qr-btn-tall">
+                                        <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                                        <span>Pilih File PDF</span>
+                                    </span>
+                                    <input type="file" id="verifyPdfInput" accept=".pdf,application/pdf" hidden>
+                                </div>
+                            </div>
+
+                            <!-- Sub-tab 2: Camera Scan -->
+                            <div id="vPaneCam" class="qr-v-pane" role="tabpanel" aria-labelledby="vTabCam">
+                                <p class="qr-pane-desc">Arahkan kamera ke kode QR polos pada dokumen cetak atau layar lain untuk verifikasi langsung.</p>
+                                <div id="vCameraWrap" class="qr-camera-wrap hidden">
+                                    <video id="vQrVideo" playsinline muted></video>
+                                </div>
+                                <div class="qr-cam-actions">
+                                    <button type="button" class="btn btn-primary qr-btn-tall" id="vStartCamBtn" onclick="startQrCameraScan()">
+                                        <i class="ph ph-camera" aria-hidden="true"></i>
+                                        <span>Aktifkan Kamera</span>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary qr-btn-tall hidden" id="vStopCamBtn" onclick="stopQrCameraScan()">
+                                        <i class="ph ph-stop" aria-hidden="true"></i>
+                                        <span>Hentikan Kamera</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Sub-tab 3: Paste URL -->
+                            <div id="vPaneUrl" class="qr-v-pane" role="tabpanel" aria-labelledby="vTabUrl">
+                                <form class="qr-url-form" onsubmit="event.preventDefault(); verifyManualQrUrl();" novalidate>
+                                    <label for="vUrlInput">Tautan hasil scan QR</label>
+                                    <p class="qr-pane-desc">Tempel tautan yang memuat parameter <code>?d=...&amp;s=...</code> dari pemindai QR eksternal.</p>
+                                    <div class="qr-url-row">
+                                        <input type="url" id="vUrlInput" class="qr-input" placeholder="https://.../qr-signature.html?d=...&s=..." aria-describedby="vUrlErr" oninput="clearVerifyUrlErr()">
+                                        <button type="submit" class="btn btn-primary qr-btn-tall">Verifikasi</button>
+                                    </div>
+                                    <p id="vUrlErr" class="qr-err-text hidden" role="alert"></p>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Hairline Verification Spec Rail -->
+                    <aside class="qr-spec-rail" aria-label="Cara kerja verifikasi">
+                        <div class="qr-spec-row">
+                            <div class="qr-spec-head">
+                                <i class="ph ph-lock-key" aria-hidden="true"></i>
+                                <span>Validasi HMAC-SHA256</span>
+                            </div>
+                            <p>Server memverifikasi tanda tangan kriptografi <code>s</code> terhadap payload <code>d</code> secara constant-time untuk mendeteksi pemalsuan.</p>
+                        </div>
+                        <div class="qr-spec-row">
+                            <div class="qr-spec-head">
+                                <i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>
+                                <span>Identitas &amp; Waktu Terkunci</span>
+                            </div>
+                            <p>Nama penandatangan, jabatan, nomor dokumen, ID unik, dan waktu UTC ditampilkan persis seperti saat QR diterbitkan.</p>
+                        </div>
+                        <div class="qr-spec-row">
+                            <div class="qr-spec-head">
+                                <i class="ph ph-fingerprint" aria-hidden="true"></i>
+                                <span>Cek Sidik Jari SHA-256</span>
+                            </div>
+                            <p>Setelah hasil muncul, unggah file PDF asli sebelum penandatanganan untuk memastikan dokumen 100% identik.</p>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <footer class="footer">
+                <p>TTD QR Polos kriptografi HMAC-SHA256. Pemrosesan lokal tanpa penyimpanan dokumen di server.</p>
+            </footer>
+        </div>
+    </main>
+
+    <script src="gdrive-config.js?v=4"></script>
+    <script src="gdrive-picker.js?v=4"></script>
+    <script src="qr-signature.js?v=2"></script>
+</body>
+</html>

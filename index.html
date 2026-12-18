@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omni PDF — Solusi Alat Dokumen PDF All-in-One Online</title>
     <meta name="description" content="Koleksi 17 alat pengolah dokumen PDF lengkap, cepat, dan 100% aman langsung di browser Anda. Gabung, Pisah, Kompres, Edit, Tanda Tangan, Konversi Word & Excel.">
-    <link rel="stylesheet" href="style.css?v=13">
+    <link rel="stylesheet" href="style.css?v=15">
     <script src="theme.js?v=9"></script>
     <link rel="manifest" href="manifest.json">
     <!-- Favicon -->
@@ -39,7 +39,7 @@
             <div class="nav-actions" style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
                 <div class="nav-dropdown">
                     <button class="nav-dropdown-btn" onclick="toggleToolsDropdown(event)">
-                        <span>🛠️ Semua Alat (16)</span>
+                        <span>🛠️ Semua Alat (17)</span>
                         <span style="font-size: 0.75rem;">▼</span>
                     </button>
                     <div class="nav-dropdown-menu">
@@ -147,10 +147,10 @@
 
         <!-- 3. Category Filter Tabs -->
         <div class="category-filter-nav">
-            <button class="category-pill active" onclick="setCategoryFilter('all', this)">🌟 Semua Alat (16)</button>
+            <button class="category-pill active" onclick="setCategoryFilter('all', this)">🌟 Semua Alat (17)</button>
             <button class="category-pill pill-organize" onclick="setCategoryFilter('organize', this)">🔵 Organisir (3)</button>
             <button class="category-pill pill-convert" onclick="setCategoryFilter('convert', this)">🟢 Konversi (5)</button>
-            <button class="category-pill pill-edit" onclick="setCategoryFilter('edit', this)">🟣 Edit &amp; TTD (5)</button>
+            <button class="category-pill pill-edit" onclick="setCategoryFilter('edit', this)">🟣 Edit &amp; TTD (6)</button>
             <button class="category-pill pill-security" onclick="setCategoryFilter('security', this)">🔴 Keamanan (3)</button>
         </div>
 
@@ -275,7 +275,7 @@
                 <div class="cat-sec-header">
                     <div class="cat-sec-title-wrap">
                         <h2 class="cat-sec-title">✍️ Edit &amp; Tanda Tangan</h2>
-                        <span class="cat-sec-tag tag-edit">5 ALAT</span>
+                        <span class="cat-sec-tag tag-edit">6 ALAT</span>
                     </div>
                     <span class="cat-sec-desc">Tambahkan teks, gambar, paraf digital transparan, watermark stempel, dan penomoran.</span>
                 </div>
@@ -289,6 +289,17 @@
                         </div>
                         <div class="hub-card-title">Edit Dokumen PDF</div>
                         <div class="hub-card-desc">Tambahkan teks baru, tempel foto/stempel, beri sorotan (highlight), dan coretan pensil.</div>
+                        <div class="hub-card-footer">Buka Alat <span>→</span></div>
+                    </a>
+
+                    <!-- 12a. TTD QR & Verifikasi Khusus -->
+                    <a href="qr-signature.html" class="hub-tool-card card-cat-edit" data-category="edit" data-keywords="qr tanda tangan ttd qr polos verifikasi scan cek keaslian hmac sha256">
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon icon-edit">📱</div>
+                            <span class="hub-card-badge badge-new">KHUSUS QR</span>
+                        </div>
+                        <div class="hub-card-title">TTD QR &amp; Verifikasi</div>
+                        <div class="hub-card-desc">Halaman cepat khusus menempel QR polos terverifikasi kriptografi pada PDF sekaligus cek keaslian QR.</div>
                         <div class="hub-card-footer">Buka Alat <span>→</span></div>
                     </a>
 

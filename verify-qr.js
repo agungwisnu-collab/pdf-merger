@@ -95,15 +95,64 @@ function extractDsFromText(text) {
     return null;
 }
 
+function switchVerifyMethod(method, btnEl) {
+    if (method !== 'camera' && cameraStream) {
+        stopCameraScan();
+    }
+    document.querySelectorAll('.verify-mode-tab').forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+    });
+    document.querySelectorAll('.verify-tab-pane').forEach(p => p.classList.remove('active'));
+
+    if (btnEl) {
+        btnEl.classList.add('active');
+        btnEl.setAttribute('aria-selected', 'true');
+    }
+    const panelMap = { pdf: 'panelPdf', camera: 'panelCamera', url: 'panelUrl' };
+    document.getElementById(panelMap[method])?.classList.add('active');
+}
+
+function setManualUrlError(msg) {
+    const input = document.getElementById('qrUrlInput');
+    const errEl = document.getElementById('qrUrlError');
+    if (input) input.setAttribute('aria-invalid', 'true');
+    if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+    }
+}
+
+function clearManualUrlError() {
+    const input = document.getElementById('qrUrlInput');
+    const errEl = document.getElementById('qrUrlError');
+    if (input) input.setAttribute('aria-invalid', 'false');
+    if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+    }
+}
+
+function copyVerifiedId(sigId) {
+    if (!sigId) return;
+    navigator.clipboard?.writeText(sigId)
+        .then(() => showToast(`ID ${sigId} disalin ke clipboard.`, 'success', 2000))
+        .catch(() => showToast('Gagal menyalin ID.', 'warning'));
+}
+
 function verifyFromManualUrl() {
-    const val = (document.getElementById('qrUrlInput')?.value || '').trim();
+    clearManualUrlError();
+    const input = document.getElementById('qrUrlInput');
+    const val = (input?.value || '').trim();
     if (!val) {
-        showToast('Harap tempel tautan QR terlebih dahulu.', 'warning');
+        setManualUrlError('Harap tempel tautan verifikasi QR terlebih dahulu.');
+        input?.focus();
         return;
     }
     const parsed = extractDsFromText(val);
     if (!parsed) {
-        showToast('Format tautan QR tidak dikenali. Pastikan tautan mengandung parameter ?d=...&s=...', 'error');
+        setManualUrlError('Format tautan tidak valid. Pastikan tautan memuat parameter ?d=...&s=...');
+        input?.focus();
         return;
     }
     verifyToken(parsed.d, parsed.s, 'Input Tautan');
@@ -165,17 +214,20 @@ function renderResultCard(status, payload, subtitle, sourceLabel) {
     lastVerifiedDocHash = payload && payload.h ? String(payload.h).toLowerCase() : '';
 
     let cssClass = 'is-invalid';
-    let icon = '❌';
-    let title = 'Tanda Tangan TIDAK VALID';
+    let pillText = 'TIDAK VALID';
+    let iconClass = 'ph ph-x-circle';
+    let title = 'Tanda Tangan Tidak Valid';
 
     if (status === 'valid') {
         cssClass = 'is-valid';
-        icon = '✅';
-        title = 'Tanda Tangan Digital TERVERIFIKASI';
+        pillText = 'TERVERIFIKASI';
+        iconClass = 'ph ph-shield-check';
+        title = 'Tanda Tangan Digital Terverifikasi';
     } else if (status === 'warning') {
         cssClass = 'is-warning';
-        icon = '⚠️';
-        title = 'Mode Preview Lokal (Belum Tersertifikasi Server)';
+        pillText = 'PREVIEW LOKAL';
+        iconClass = 'ph ph-warning';
+        title = 'Preview Lokal (Belum Tersertifikasi Server)';
     }
 
     let detailsHtml = '';
@@ -196,71 +248,77 @@ function renderResultCard(status, payload, subtitle, sourceLabel) {
             }
         } catch (_) {}
 
+        const sigIdSafe = esc(payload.id || '-');
+        const noteRow = payload.note ? `
+            <div class="verify-meta-cell full-span">
+                <div class="verify-meta-key">Catatan Penandatangan</div>
+                <div class="verify-meta-val" style="font-weight: 500;">${esc(payload.note)}</div>
+            </div>
+        ` : '';
+
         detailsHtml = `
-            <div class="verify-details-grid">
-                <div class="verify-detail-item">
-                    <div class="verify-detail-label">Nama Penandatangan</div>
-                    <div class="verify-detail-value">${esc(payload.n || '-')}</div>
+            <div class="verify-meta-table">
+                <div class="verify-meta-cell">
+                    <div class="verify-meta-key">Nama Penandatangan</div>
+                    <div class="verify-meta-val">${esc(payload.n || '-')}</div>
                 </div>
-                <div class="verify-detail-item">
-                    <div class="verify-detail-label">Jabatan / Instansi</div>
-                    <div class="verify-detail-value">${esc(payload.r || '—')}</div>
+                <div class="verify-meta-cell">
+                    <div class="verify-meta-key">Jabatan / Instansi</div>
+                    <div class="verify-meta-val">${esc(payload.r || '-')}</div>
                 </div>
-                <div class="verify-detail-item">
-                    <div class="verify-detail-label">ID Tanda Tangan</div>
-                    <div class="verify-detail-value"><code>${esc(payload.id || '-')}</code></div>
+                <div class="verify-meta-cell">
+                    <div class="verify-meta-key">ID Tanda Tangan</div>
+                    <div class="verify-meta-val">
+                        <code>${sigIdSafe}</code>
+                        <button type="button" class="verify-copy-btn" onclick="copyVerifiedId('${sigIdSafe}')">Salin</button>
+                    </div>
                 </div>
-                <div class="verify-detail-item">
-                    <div class="verify-detail-label">Waktu Penandatanganan</div>
-                    <div class="verify-detail-value">${esc(formattedDate)}</div>
+                <div class="verify-meta-cell">
+                    <div class="verify-meta-key">Waktu Penandatanganan</div>
+                    <div class="verify-meta-val">${esc(formattedDate)}</div>
                 </div>
-                <div class="verify-detail-item">
-                    <div class="verify-detail-label">Judul / No. Dokumen</div>
-                    <div class="verify-detail-value">${esc(payload.doc || '—')}</div>
+                <div class="verify-meta-cell">
+                    <div class="verify-meta-key">Judul / Nomor Dokumen</div>
+                    <div class="verify-meta-val">${esc(payload.doc || '-')}</div>
                 </div>
-                <div class="verify-detail-item">
-                    <div class="verify-detail-label">Sumber Pindai</div>
-                    <div class="verify-detail-value">${esc(sourceLabel)}</div>
+                <div class="verify-meta-cell">
+                    <div class="verify-meta-key">Sumber Verifikasi</div>
+                    <div class="verify-meta-val">${esc(sourceLabel)}</div>
                 </div>
+                ${noteRow}
             </div>
         `;
 
-        if (payload.note) {
-            detailsHtml += `
-                <div class="verify-detail-item" style="margin-bottom: 12px;">
-                    <div class="verify-detail-label">Catatan Penandatangan</div>
-                    <div class="verify-detail-value" style="font-weight: 500;">${esc(payload.note)}</div>
-                </div>
-            `;
-        }
-
         if (payload.h) {
             detailsHtml += `
-                <div class="verify-hash-box">
+                <div class="verify-hash-footer">
                     <div>
-                        <div class="verify-detail-label">Sidik Jari Dokumen Asli (SHA-256)</div>
-                        <div class="verify-detail-value"><code>${esc(payload.h)}…</code></div>
+                        <div class="verify-meta-key">Sidik Jari Dokumen Asli (SHA-256)</div>
+                        <div class="verify-meta-val"><code>${esc(payload.h)}...</code></div>
                     </div>
                     <div>
-                        <button type="button" class="btn btn-secondary-sm" onclick="document.getElementById('origHashCheckInput').click()">
-                            🛡️ Cek Kecocokan File PDF Asli
+                        <button type="button" class="btn btn-secondary sig-btn-compact" onclick="document.getElementById('origHashCheckInput').click()">
+                            Cek Kecocokan File Asli
                         </button>
                         <input type="file" id="origHashCheckInput" accept=".pdf,application/pdf" hidden onchange="checkOriginalFileIntegrity(this.files[0])">
                     </div>
-                    <div id="hashCheckResult" style="width: 100%; font-size: 0.82rem; font-weight: 700;" class="hidden"></div>
+                    <div id="hashCheckResult" class="verify-hash-status hidden" role="status" aria-live="polite"></div>
                 </div>
             `;
         }
     }
 
     container.innerHTML = `
-        <div class="verify-result-card ${cssClass}">
-            <div class="verify-status-header">
-                <div class="verify-badge-icon">${icon}</div>
-                <div>
-                    <h2 class="verify-status-title">${title}</h2>
-                    <p class="verify-status-sub">${esc(subtitle)}</p>
+        <div class="verify-cert-panel ${cssClass}">
+            <div class="verify-cert-header">
+                <div class="verify-cert-head-left">
+                    <i class="${iconClass} verify-cert-icon" aria-hidden="true"></i>
+                    <div>
+                        <h2 class="verify-cert-title">${title}</h2>
+                        <p class="verify-cert-sub">${esc(subtitle)}</p>
+                    </div>
                 </div>
+                <span class="verify-status-tag">${pillText}</span>
             </div>
             ${detailsHtml}
         </div>
@@ -282,13 +340,13 @@ async function checkOriginalFileIntegrity(file) {
             .join('')
             .slice(0, lastVerifiedDocHash.length);
 
-        out.classList.remove('hidden');
+        out.classList.remove('hidden', 'match', 'mismatch');
         if (hex === lastVerifiedDocHash) {
-            out.style.color = '#059669';
-            out.textContent = '✅ COCOK 100%! File PDF asli identik dengan dokumen yang ditandatangani (belum pernah diubah).';
+            out.classList.add('match');
+            out.textContent = 'COCOK 100%: File PDF asli identik dengan dokumen yang ditandatangani (belum pernah diubah).';
         } else {
-            out.style.color = '#dc2626';
-            out.textContent = '❌ TIDAK COCOK! Hash file ini berbeda dari file PDF asli sebelum penandatanganan.';
+            out.classList.add('mismatch');
+            out.textContent = 'TIDAK COCOK: Hash file ini berbeda dari file PDF asli sebelum penandatanganan.';
         }
     } catch (err) {
         showToast('Gagal menghitung hash file: ' + err.message, 'error');

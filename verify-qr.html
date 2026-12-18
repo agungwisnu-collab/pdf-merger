@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verifikasi Tanda Tangan QR — Cek Keaslian Dokumen PDF | Omni PDF</title>
-    <meta name="description" content="Verifikasi keaslian tanda tangan digital QR pada dokumen PDF secara instan melalui scan QR, kamera, atau unggah file PDF.">
-    <link rel="stylesheet" href="style.css?v=13">
+    <title>Verifikasi Tanda Tangan QR | Omni PDF</title>
+    <meta name="description" content="Periksa keaslian tanda tangan digital QR pada dokumen PDF melalui unggah file, kamera, atau tautan verifikasi.">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="verify-qr.css?v=3">
     <script src="theme.js?v=9"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -13,309 +15,153 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <style>
-        .verify-hero {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-        .verify-hero h1 {
-            font-size: 1.85rem;
-            font-weight: 800;
-            margin-bottom: 6px;
-        }
-        .verify-hero p {
-            color: var(--text-muted);
-            font-size: 0.92rem;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-        .verify-result-card {
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 24px;
-            border: 2px solid var(--border-subtle);
-            background: var(--bg-card);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
-        }
-        .verify-result-card.is-valid {
-            border-color: #10b981;
-            background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--bg-card) 42%);
-        }
-        .verify-result-card.is-invalid {
-            border-color: #ef4444;
-            background: linear-gradient(180deg, rgba(239, 68, 68, 0.08) 0%, var(--bg-card) 42%);
-        }
-        .verify-result-card.is-warning {
-            border-color: #f59e0b;
-            background: linear-gradient(180deg, rgba(245, 158, 11, 0.1) 0%, var(--bg-card) 42%);
-        }
-        .verify-status-header {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 18px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-        .verify-badge-icon {
-            width: 54px;
-            height: 54px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.8rem;
-            flex-shrink: 0;
-        }
-        .is-valid .verify-badge-icon { background: rgba(16, 185, 129, 0.16); }
-        .is-invalid .verify-badge-icon { background: rgba(239, 68, 68, 0.16); }
-        .is-warning .verify-badge-icon { background: rgba(245, 158, 11, 0.18); }
-        .verify-status-title {
-            font-size: 1.25rem;
-            font-weight: 800;
-            color: var(--text-main);
-            margin: 0 0 4px 0;
-        }
-        .verify-status-sub {
-            font-size: 0.86rem;
-            color: var(--text-muted);
-            margin: 0;
-        }
-        .verify-details-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-        .verify-detail-item {
-            background: var(--bg-subtle);
-            border: 1px solid var(--border-subtle);
-            border-radius: 10px;
-            padding: 10px 14px;
-        }
-        .verify-detail-label {
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-        .verify-detail-value {
-            font-size: 0.92rem;
-            font-weight: 700;
-            color: var(--text-main);
-            word-break: break-word;
-        }
-        .verify-detail-value code {
-            font-size: 0.82rem;
-            color: var(--primary);
-        }
-        .verify-hash-box {
-            margin-top: 14px;
-            padding: 14px 16px;
-            border-radius: 12px;
-            border: 1px dashed var(--border-subtle);
-            background: var(--bg-subtle);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .verify-methods-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 16px;
-            margin-top: 10px;
-        }
-        .verify-method-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: 14px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        .verify-method-card h3 {
-            font-size: 1rem;
-            font-weight: 800;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .verify-method-card p {
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            margin: 0;
-            line-height: 1.5;
-        }
-        .verify-drop-mini {
-            border: 2px dashed var(--border-subtle);
-            border-radius: 10px;
-            padding: 22px 14px;
-            text-align: center;
-            cursor: pointer;
-            background: var(--bg-subtle);
-            transition: all 0.2s;
-            font-size: 0.84rem;
-            font-weight: 600;
-            color: var(--text-main);
-        }
-        .verify-drop-mini:hover,
-        .verify-drop-mini.dragover {
-            border-color: var(--primary);
-            background: rgba(99, 102, 241, 0.06);
-        }
-        .camera-preview-wrap {
-            position: relative;
-            border-radius: 10px;
-            overflow: hidden;
-            background: #000;
-            aspect-ratio: 4 / 3;
-        }
-        .camera-preview-wrap video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .url-paste-row {
-            display: flex;
-            gap: 8px;
-        }
-        .url-paste-row input {
-            flex: 1;
-            min-width: 0;
-            padding: 9px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border-subtle);
-            background: var(--bg-subtle);
-            color: var(--text-main);
-            font-size: 0.84rem;
-            font-family: inherit;
-        }
-    </style>
 </head>
 <body>
-    <!-- Universal Navbar -->
+    <!-- Minimal POC Navbar (No External Menu Distractions) -->
     <nav class="site-navbar">
         <div class="nav-container">
-            <a href="index.html" class="nav-brand">
-                <span class="brand-icon">📄</span>
+            <div class="nav-brand" style="cursor: default;">
+                <i class="ph ph-shield-check" aria-hidden="true"></i>
                 <span>Omni PDF</span>
-            </a>
-            <div class="nav-tabs">
-                <a href="index.html" class="nav-tab">🏠 Beranda</a>
-                <a href="verify-qr.html" class="nav-tab active">✅ Verifikasi QR</a>
-                <div class="nav-dropdown">
-                    <button class="nav-dropdown-btn" onclick="toggleToolsDropdown(event)">
-                        <span>🛠️ Semua Alat (16)</span>
-                        <span style="font-size: 0.75rem;">▼</span>
-                    </button>
-                    <div class="nav-dropdown-menu">
-                        <div class="mega-menu-grid">
-                            <div>
-                                <div class="mega-category-title">🗂️ Organisir &amp; Susun</div>
-                                <a href="organize-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🗂️</span><div class="mega-item-text"><span class="mega-item-title">Susun &amp; Gabung PDF</span><span class="mega-item-desc">Satukan, urut &amp; putar hal</span></div></a>
-                                <a href="split-pdf.html" class="mega-menu-item"><span class="mega-item-icon">✂️</span><div class="mega-item-text"><span class="mega-item-title">Pisahkan PDF</span><span class="mega-item-desc">Ekstrak hal / ZIP</span></div></a>
-                                <a href="crop-pdf.html" class="mega-menu-item"><span class="mega-item-icon">📐</span><div class="mega-item-text"><span class="mega-item-title">Crop PDF</span><span class="mega-item-desc">Potong margin dokumen</span></div></a>
-                            </div>
-                            <div>
-                                <div class="mega-category-title">🔄 Konversi Dokumen</div>
-                                <a href="image-to-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🖼️</span><div class="mega-item-text"><span class="mega-item-title">Gambar ke PDF</span><span class="mega-item-desc">JPG/PNG ke PDF</span></div></a>
-                                <a href="pdf-to-image.html" class="mega-menu-item"><span class="mega-item-icon">📷</span><div class="mega-item-text"><span class="mega-item-title">PDF ke Gambar</span><span class="mega-item-desc">Ekstrak JPG/PNG</span></div></a>
-                                <a href="word-to-pdf.html" class="mega-menu-item"><span class="mega-item-icon">📄</span><div class="mega-item-text"><span class="mega-item-title">Word ke PDF</span><span class="mega-item-desc">DOCX ke PDF</span></div></a>
-                                <a href="excel-to-pdf.html" class="mega-menu-item"><span class="mega-item-icon">📊</span><div class="mega-item-text"><span class="mega-item-title">Excel ke PDF</span><span class="mega-item-desc">XLSX ke PDF</span></div></a>
-                                <a href="ocr-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔍</span><div class="mega-item-text"><span class="mega-item-title">OCR Teks AI</span><span class="mega-item-desc">Salin teks scan</span></div></a>
-                            </div>
-                            <div>
-                                <div class="mega-category-title">✍️ Edit &amp; Tanda Tangan</div>
-                                <a href="edit-pdf.html" class="mega-menu-item"><span class="mega-item-icon">✍️</span><div class="mega-item-text"><span class="mega-item-title">Edit Dokumen</span><span class="mega-item-desc">Teks, gambar, sorot</span></div></a>
-                                <a href="signature.html" class="mega-menu-item"><span class="mega-item-icon">🖋️</span><div class="mega-item-text"><span class="mega-item-title">Tanda Tangan &amp; QR</span><span class="mega-item-desc">Sign, paraf &amp; TTD QR</span></div></a>
-                                <a href="verify-qr.html" class="mega-menu-item active"><span class="mega-item-icon">✅</span><div class="mega-item-text"><span class="mega-item-title">Verifikasi TTD QR</span><span class="mega-item-desc">Cek keaslian QR PDF</span></div></a>
-                                <a href="watermark-pdf.html" class="mega-menu-item"><span class="mega-item-icon">💧</span><div class="mega-item-text"><span class="mega-item-title">Watermark</span><span class="mega-item-desc">Cap teks &amp; logo</span></div></a>
-                                <a href="page-number-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔢</span><div class="mega-item-text"><span class="mega-item-title">Nomor Halaman</span><span class="mega-item-desc">Penomoran otomatis</span></div></a>
-                            </div>
-                            <div>
-                                <div class="mega-category-title">🔒 Keamanan &amp; Optimasi</div>
-                                <a href="compress-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🗜️</span><div class="mega-item-text"><span class="mega-item-title">Kompres PDF</span><span class="mega-item-desc">Kecilkan ukuran</span></div></a>
-                                <a href="protect-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔒</span><div class="mega-item-text"><span class="mega-item-title">Kunci Password</span><span class="mega-item-desc">Enkripsi PDF</span></div></a>
-                                <a href="unlock-pdf.html" class="mega-menu-item"><span class="mega-item-icon">🔓</span><div class="mega-item-text"><span class="mega-item-title">Buka Password</span><span class="mega-item-desc">Hapus proteksi</span></div></a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <span class="verify-status-tag" style="margin-left: 4px; background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-subtle);">Verifikasi QR</span>
             </div>
             <div class="nav-actions">
-                <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Ganti Tema (Gelap / Terang)">🌙</button>
+                <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Ganti tema gelap atau terang">
+                    <span class="theme-icon">🌙</span><span class="theme-label">Dark</span>
+                </button>
             </div>
         </div>
     </nav>
 
     <main class="main-wrapper">
-        <div class="container" style="max-width: 960px;">
-            <div class="verify-hero">
-                <h1>✅ Verifikasi Tanda Tangan QR</h1>
-                <p>Periksa keaslian tanda tangan digital QR yang diterbitkan melalui Omni PDF — cukup scan QR dari dokumen, unggah file PDF, atau pindai langsung dengan kamera.</p>
-            </div>
+        <div class="container verify-container">
 
-            <!-- Result Card (Shown after verification) -->
-            <div id="verifyResultSection" class="hidden"></div>
+            <!-- Left-Aligned Compact Tool Header -->
+            <header class="tool-topbar">
+                <div class="tool-topbar-copy">
+                    <h1>Verifikasi Tanda Tangan QR</h1>
+                    <p>Validasi tanda tangan digital HMAC-SHA256 dari dokumen PDF, pemindaian kamera, atau tautan QR.</p>
+                </div>
+                <div class="tool-topbar-actions">
+                    <a href="qr-signature.html" class="tool-link-btn">
+                        <i class="ph ph-qr-code" aria-hidden="true"></i>
+                        <span>Buat TTD QR</span>
+                        <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Audit Certificate Result (Shown after verification) -->
+            <section id="verifyResultSection" class="hidden" aria-live="polite" aria-label="Hasil Verifikasi Tanda Tangan"></section>
 
             <!-- Status / Progress -->
-            <div id="statusBox" class="status-box hidden" style="margin-bottom: 18px;"></div>
+            <div id="statusBox" class="status-box hidden" role="status" aria-live="polite" style="margin-bottom: 20px;"></div>
 
-            <!-- 3 Verification Methods -->
-            <div class="verify-methods-grid">
-                <!-- Method 1: Upload Signed PDF -->
-                <div class="verify-method-card">
-                    <h3><span>📄</span> Unggah PDF Bertanda Tangan</h3>
-                    <p>Sistem otomatis membaca metadata &amp; memindai kode QR di dalam halaman PDF Anda.</p>
-                    <div class="verify-drop-mini" id="pdfVerifyDrop" onclick="document.getElementById('pdfVerifyInput').click()">
-                        📥 Klik atau tarik file PDF ke sini
-                        <input type="file" id="pdfVerifyInput" accept=".pdf,application/pdf" hidden>
-                    </div>
-                </div>
+            <!-- Asymmetric 2-Column Verification Workspace (Single Focused Panel Left + Hairline Spec Rail Right) -->
+            <div class="verify-workspace-split">
 
-                <!-- Method 2: Live Camera Scanner -->
-                <div class="verify-method-card">
-                    <h3><span>📷</span> Pindai QR via Kamera</h3>
-                    <p>Arahkan kamera perangkat ke kode QR pada dokumen cetak maupun layar lain.</p>
-                    <div id="cameraWrap" class="camera-preview-wrap hidden">
-                        <video id="qrVideo" playsinline muted></video>
+                <!-- Left: Unified Verification Surface with Segmented Mode Switcher -->
+                <section class="verify-panel" aria-label="Panel Verifikasi Dokumen">
+                    <div class="verify-mode-bar" role="tablist" aria-label="Pilih metode verifikasi">
+                        <button type="button" role="tab" aria-selected="true" aria-controls="panelPdf" id="tabMethodPdf" class="verify-mode-tab active" onclick="switchVerifyMethod('pdf', this)">
+                            <i class="ph ph-file-pdf" aria-hidden="true"></i>
+                            <span>Unggah PDF</span>
+                        </button>
+                        <button type="button" role="tab" aria-selected="false" aria-controls="panelCamera" id="tabMethodCamera" class="verify-mode-tab" onclick="switchVerifyMethod('camera', this)">
+                            <i class="ph ph-camera" aria-hidden="true"></i>
+                            <span>Pindai Kamera</span>
+                        </button>
+                        <button type="button" role="tab" aria-selected="false" aria-controls="panelUrl" id="tabMethodUrl" class="verify-mode-tab" onclick="switchVerifyMethod('url', this)">
+                            <i class="ph ph-link-simple" aria-hidden="true"></i>
+                            <span>Tempel Tautan</span>
+                        </button>
                     </div>
-                    <div style="display: flex; gap: 8px; margin-top: auto;">
-                        <button type="button" class="btn btn-primary" id="startCameraBtn" onclick="startCameraScan()" style="flex: 1;">📷 Mulai Scan Kamera</button>
-                        <button type="button" class="btn btn-danger-outline hidden" id="stopCameraBtn" onclick="stopCameraScan()">⏹ Stop</button>
-                    </div>
-                </div>
 
-                <!-- Method 3: Paste QR URL -->
-                <div class="verify-method-card">
-                    <h3><span>🔗</span> Tempel Tautan QR</h3>
-                    <p>Salin &amp; tempel tautan hasil scan QR (<code>verify-qr.html?d=...&amp;s=...</code>) secara manual.</p>
-                    <div class="url-paste-row" style="margin-top: auto;">
-                        <input type="text" id="qrUrlInput" placeholder="https://.../verify-qr.html?d=...&s=...">
-                        <button type="button" class="btn btn-primary" onclick="verifyFromManualUrl()">Cek</button>
+                    <div class="verify-panel-body">
+                        <!-- Mode 1: Upload Signed PDF -->
+                        <div id="panelPdf" class="verify-tab-pane active" role="tabpanel" aria-labelledby="tabMethodPdf">
+                            <div class="verify-dropzone" id="pdfVerifyDrop" role="button" tabindex="0" onclick="document.getElementById('pdfVerifyInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('pdfVerifyInput').click();}">
+                                <div class="verify-drop-icon" aria-hidden="true">
+                                    <i class="ph ph-file-arrow-up"></i>
+                                </div>
+                                <h2>Pilih atau jatuhkan PDF bertanda tangan</h2>
+                                <p>Sistem membaca metadata verifikasi secara instan dan memindai gambar QR pada halaman jika dokumen berasal dari hasil cetak atau scan.</p>
+                                <span class="btn btn-primary verify-btn-inline">
+                                    <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                                    <span>Pilih File PDF</span>
+                                </span>
+                                <input type="file" id="pdfVerifyInput" accept=".pdf,application/pdf" hidden>
+                            </div>
+                        </div>
+
+                        <!-- Mode 2: Live Camera Scanner -->
+                        <div id="panelCamera" class="verify-tab-pane" role="tabpanel" aria-labelledby="tabMethodCamera">
+                            <div class="verify-camera-pane">
+                                <p class="verify-pane-desc">Arahkan kamera perangkat ke kode QR pada dokumen cetak maupun layar lain untuk memverifikasi secara langsung.</p>
+                                <div id="cameraWrap" class="camera-preview-wrap hidden">
+                                    <video id="qrVideo" playsinline muted></video>
+                                </div>
+                                <div class="verify-cam-actions">
+                                    <button type="button" class="btn btn-primary verify-btn-tall" id="startCameraBtn" onclick="startCameraScan()">
+                                        <i class="ph ph-camera" aria-hidden="true"></i>
+                                        <span>Aktifkan Kamera</span>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary verify-btn-tall hidden" id="stopCameraBtn" onclick="stopCameraScan()">
+                                        <i class="ph ph-stop" aria-hidden="true"></i>
+                                        <span>Hentikan Kamera</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mode 3: Manual URL Paste -->
+                        <div id="panelUrl" class="verify-tab-pane" role="tabpanel" aria-labelledby="tabMethodUrl">
+                            <form class="url-form-group" onsubmit="event.preventDefault(); verifyFromManualUrl();" novalidate>
+                                <label for="qrUrlInput">Tautan Verifikasi QR</label>
+                                <p class="verify-pane-desc">Tempel URL hasil pemindaian QR yang mengandung parameter <code>?d=...&amp;s=...</code> dari scanner eksternal.</p>
+                                <div class="url-paste-row">
+                                    <input type="url" id="qrUrlInput" placeholder="https://.../verify-qr.html?d=...&s=..." aria-describedby="qrUrlError" oninput="clearManualUrlError()">
+                                    <button type="submit" class="btn btn-primary verify-btn-tall">Verifikasi</button>
+                                </div>
+                                <p id="qrUrlError" class="verify-inline-error hidden" role="alert"></p>
+                            </form>
+                        </div>
                     </div>
-                </div>
+                </section>
+
+                <!-- Right: Quiet Hairline Spec Rail (Zero Cards) -->
+                <aside class="verify-spec-rail" aria-label="Mekanisme Validasi">
+                    <div class="verify-spec-row">
+                        <div class="verify-spec-head">
+                            <i class="ph ph-lock-key" aria-hidden="true"></i>
+                            <span>Validasi Kriptografi HMAC-SHA256</span>
+                        </div>
+                        <p>Server mencocokkan tanda tangan <code>s</code> terhadap payload terkompresi <code>d</code> secara constant-time. Modifikasi satu karakter langsung ditolak.</p>
+                    </div>
+                    <div class="verify-spec-row">
+                        <div class="verify-spec-head">
+                            <i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>
+                            <span>Identitas &amp; Stempel Waktu UTC</span>
+                        </div>
+                        <p>Menampilkan nama penandatangan, jabatan, nomor dokumen, ID unik, dan waktu penerbitan yang terkunci di dalam tanda tangan.</p>
+                    </div>
+                    <div class="verify-spec-row">
+                        <div class="verify-spec-head">
+                            <i class="ph ph-fingerprint" aria-hidden="true"></i>
+                            <span>Uji Keutuhan File (SHA-256)</span>
+                        </div>
+                        <p>Setelah QR valid, Anda dapat mengunggah file PDF asli untuk memastikan sidik jari dokumen 100% identik dan belum diubah.</p>
+                    </div>
+                </aside>
+
             </div>
 
-            <div style="text-align: center; margin-top: 24px;">
-                <a href="signature.html" class="btn btn-secondary-sm" style="text-decoration: none;">
-                    🖋️ Ingin membuat Tanda Tangan QR baru? Buka Studio Tanda Tangan ➔
-                </a>
-            </div>
-
-            <div class="footer">
-                <p>🔐 Verifikasi Kriptografi HMAC-SHA256 · 🛡️ Zero File Storage · ⚡ Cepat &amp; Akurat</p>
-            </div>
+            <footer class="footer">
+                <p>Verifikasi kriptografi stateless tanpa penyimpanan dokumen.</p>
+            </footer>
         </div>
     </main>
 
-    <script src="verify-qr.js?v=1"></script>
+    <script src="verify-qr.js?v=3"></script>
 </body>
 </html>

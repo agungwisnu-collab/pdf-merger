@@ -80,6 +80,7 @@ async function loadPDF(file) {
         // Switch to Studio View
         document.getElementById('uploadView').classList.add('hidden');
         document.getElementById('studioView').classList.remove('hidden');
+        updateWorkflowStep(2);
 
         initDrawCanvas();
         updatePageNavButtons();
@@ -89,11 +90,44 @@ async function loadPDF(file) {
     }
 }
 
+function updateWorkflowStep(activeStep) {
+    const steps = [
+        { num: 1, el: document.getElementById('stepUpload') },
+        { num: 2, el: document.getElementById('stepCreate') },
+        { num: 3, el: document.getElementById('stepPlace') }
+    ];
+    steps.forEach(({ num, el }) => {
+        if (!el) return;
+        el.classList.remove('active', 'completed');
+        if (num < activeStep) el.classList.add('completed');
+        else if (num === activeStep) el.classList.add('active');
+    });
+}
+
+function nudgeSignature(dx, dy) {
+    const overlay = document.getElementById('signatureOverlay');
+    const container = document.getElementById('pdfPreviewContainer');
+    if (!overlay || overlay.classList.contains('hidden') || !container) {
+        showToast('Pasang tanda tangan atau TTD QR terlebih dahulu.', 'warning');
+        return;
+    }
+    const maxL = Math.max(0, container.clientWidth - overlay.offsetWidth);
+    const maxT = Math.max(0, container.clientHeight - overlay.offsetHeight);
+    const newL = Math.max(0, Math.min(overlay.offsetLeft + dx, maxL));
+    const newT = Math.max(0, Math.min(overlay.offsetTop + dy, maxT));
+    overlay.style.left = newL + 'px';
+    overlay.style.top  = newT + 'px';
+    state.sigPos = { x: newL, y: newT };
+    updatePosDisplay();
+}
+
 function clearPDF() {
     state.pdfFile         = null;
     state.pdfJsDoc        = null;
     state.totalPages      = 0;
     state.selectedPage    = 1;
+    state.qrSignatureMeta = null;
+    updateWorkflowStep(1);
     state.signatureDataUrl = null;
 
     document.getElementById('studioView').classList.add('hidden');
@@ -327,24 +361,50 @@ function autoCleanSignatureBackground() {
 function switchTab(tab, btnEl) {
     state.activeTab = tab;
 
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+    });
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
 
     btnEl.classList.add('active');
+    btnEl.setAttribute('aria-selected', 'true');
     document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
 
     const btn = document.getElementById('useSignatureBtn');
-    if      (tab === 'draw')   { btn.disabled = !hasDrawn; btn.textContent = '✅ Pasang Tanda Tangan'; }
-    else if (tab === 'type')   { btn.disabled = !document.getElementById('typeInput').value.trim(); btn.textContent = '✅ Pasang Tanda Tangan'; }
-    else if (tab === 'upload') { btn.disabled = document.getElementById('uploadCanvas').classList.contains('hidden'); btn.textContent = '✅ Pasang Tanda Tangan'; }
-    else if (tab === 'qr')     { btn.disabled = !document.getElementById('qrSignerName')?.value.trim(); btn.textContent = '🔐 Buat & Pasang TTD QR'; }
+    if      (tab === 'draw')   { btn.disabled = !hasDrawn; btn.textContent = 'Pasang Tanda Tangan'; }
+    else if (tab === 'type')   { btn.disabled = !document.getElementById('typeInput').value.trim(); btn.textContent = 'Pasang Tanda Tangan'; }
+    else if (tab === 'upload') { btn.disabled = document.getElementById('uploadCanvas').classList.contains('hidden'); btn.textContent = 'Pasang Tanda Tangan'; }
+    else if (tab === 'qr')     { btn.disabled = !document.getElementById('qrSignerName')?.value.trim(); btn.textContent = 'Buat & Pasang TTD QR'; }
+}
+
+function validateQrSignerName() {
+    const input = document.getElementById('qrSignerName');
+    const errEl = document.getElementById('qrSignerNameError');
+    if (!input || !errEl) return true;
+    const isValid = input.value.trim().length > 0;
+    input.setAttribute('aria-invalid', isValid ? 'false' : 'true');
+    errEl.classList.toggle('hidden', isValid);
+    return isValid;
 }
 
 function onQrFormInput() {
+    const input = document.getElementById('qrSignerName');
+    const name = (input?.value || '').trim();
+    if (name.length > 0) {
+        input.setAttribute('aria-invalid', 'false');
+        document.getElementById('qrSignerNameError')?.classList.add('hidden');
+    }
     if (state.activeTab === 'qr') {
-        const name = (document.getElementById('qrSignerName')?.value || '').trim();
         document.getElementById('useSignatureBtn').disabled = !name;
     }
+}
+
+function copyQrSigId(sigId) {
+    if (!sigId) return;
+    navigator.clipboard?.writeText(sigId)
+        .then(() => showToast(`ID ${sigId} disalin ke clipboard.`, 'success', 2000))
+        .catch(() => showToast('Gagal menyalin ID.', 'warning'));
 }
 
 async function computeFileSha256Hex(file) {
@@ -442,7 +502,7 @@ async function generateAndUseQrSignature() {
     const role     = (document.getElementById('qrSignerRole')?.value || '').trim();
     const docTitle = (document.getElementById('qrDocTitle')?.value || '').trim();
     const note     = (document.getElementById('qrNote')?.value || '').trim();
-    const style    = document.getElementById('qrStampStyle')?.value || 'card';
+    const style    = document.getElementById('qrStampStyle')?.value || 'pure';
 
     if (!name) {
         showToast('Harap isi Nama Penandatangan terlebih dahulu.', 'warning');
@@ -505,7 +565,13 @@ async function generateAndUseQrSignature() {
             day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
 
-        if (style === 'minimal') {
+        if (style === 'pure') {
+            outCanvas.width = 280;
+            outCanvas.height = 280;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+            ctx.drawImage(qrCanvas, 20, 20, 240, 240);
+        } else if (style === 'minimal') {
             outCanvas.width = 300;
             outCanvas.height = 350;
             ctx.clearRect(0, 0, outCanvas.width, outCanvas.height);
@@ -608,22 +674,25 @@ async function generateAndUseQrSignature() {
             isServerSigned
         };
 
-        // Render meta info + test verification link
+        // Render meta info + copy ID + test verification link
         const metaEl = document.getElementById('qrMetaResult');
         if (metaEl) {
             metaEl.classList.remove('hidden', 'is-demo');
             if (!isServerSigned) metaEl.classList.add('is-demo');
             const esc = window.escapeHtml || (s => String(s));
             metaEl.innerHTML = `
-                <div><strong>${isServerSigned ? '🔐 TTD QR Kriptografi Aktif' : '⚠️ Mode Preview Lokal (Server Vercel Offline)'}</strong></div>
-                <div>ID: <code>${esc(signed.id)}</code></div>
-                <div><a href="${esc(verifyUrl)}" target="_blank" rel="noopener">🔍 Uji Verifikasi QR Sekarang ↗</a></div>
+                <div><strong>${isServerSigned ? 'TTD QR Kriptografi Terverifikasi' : 'Mode Preview Lokal (Server Offline)'}</strong></div>
+                <div class="qr-meta-id-row">
+                    <span>ID: <code>${esc(signed.id)}</code></span>
+                    <button type="button" class="btn btn-secondary-sm" onclick="copyQrSigId('${esc(signed.id)}')">Salin ID</button>
+                </div>
+                <div><a href="${esc(verifyUrl)}" target="_blank" rel="noopener">Uji Halaman Verifikasi QR ↗</a></div>
             `;
         }
 
         // Apply to PDF Preview Overlay with ideal default width
         state.signatureDataUrl = outCanvas.toDataURL('image/png');
-        const defaultW = style === 'minimal' ? 120 : 240;
+        const defaultW = style === 'pure' ? 110 : style === 'minimal' ? 120 : 240;
         updateSigSize(defaultW);
         document.getElementById('sigSize').value = defaultW;
 
@@ -632,6 +701,7 @@ async function generateAndUseQrSignature() {
         img.src = state.signatureDataUrl;
         overlay.classList.remove('hidden');
         updatePosDisplay();
+        updateWorkflowStep(3);
 
         showToast(
             isServerSigned
@@ -670,6 +740,7 @@ function useSignature() {
     overlay.classList.remove('hidden');
 
     updatePosDisplay();
+    updateWorkflowStep(3);
 }
 
 // ─── Drag & Resize Overlay Logic ───────────────────────────────

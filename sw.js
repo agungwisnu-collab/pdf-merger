@@ -2,13 +2,14 @@
  *  sw.js — Service Worker for Offline PWA Support
  * ============================================================ */
 
-const CACHE_NAME = 'pdf-flow-v17';
+const CACHE_NAME = 'pdf-flow-v22';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './merge-pdf.html',
     './image-to-pdf.html',
     './signature.html',
+    './qr-signature.html',
     './verify-qr.html',
     './split-pdf.html',
     './pdf-to-image.html',
@@ -26,9 +27,12 @@ const ASSETS_TO_CACHE = [
     './edit-pdf.html',
     './style.css',
     './signature.css',
+    './qr-signature.css',
+    './verify-qr.css',
     './theme.js',
     './image-to-pdf.js',
     './signature.js',
+    './qr-signature.js',
     './verify-qr.js',
     './split-pdf.js',
     './pdf-to-image.js',
