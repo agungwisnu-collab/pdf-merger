@@ -196,17 +196,27 @@
         return container;
     }
 
+    window.escapeHtml = function (str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    };
+
     window.showToast = function (message, type = 'info', duration = 3800) {
         if (!message) return;
         const msgStr = String(message);
+        const lower = msgStr.toLowerCase();
 
         // Infer type if not explicitly set
         if (type === 'info') {
-            if (msgStr.includes('✅') || msgStr.toLowerCase().includes('berhasil')) {
+            if (msgStr.includes('✅') || lower.includes('berhasil')) {
                 type = 'success';
-            } else if (msgStr.includes('❌') || msgStr.toLowerCase().includes('gagal') || msgStr.toLowerCase().includes('error')) {
+            } else if (msgStr.includes('❌') || lower.includes('gagal') || lower.includes('error') || lower.includes('salah')) {
                 type = 'error';
-            } else if (msgStr.includes('⚠️') || msgStr.toLowerCase().includes('peringatan')) {
+            } else if (msgStr.includes('⚠️') || msgStr.includes('🔒') || lower.includes('peringatan') || lower.includes('harap ') || lower.includes('silakan ') || lower.includes('tidak cocok') || lower.includes('terenkripsi')) {
                 type = 'warning';
             }
         }
@@ -225,13 +235,23 @@
         const toast = document.createElement('div');
         toast.className = `omni-toast-card toast-${type}`;
 
-        toast.innerHTML = `
-            <div class="toast-icon">${iconMap[type] || 'ℹ️'}</div>
-            <div class="toast-message">${cleanMsg}</div>
-            <button class="toast-close-btn" aria-label="Tutup">✕</button>
-        `;
+        const iconDiv = document.createElement('div');
+        iconDiv.className = 'toast-icon';
+        iconDiv.textContent = iconMap[type] || 'ℹ️';
 
-        const closeBtn = toast.querySelector('.toast-close-btn');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'toast-message';
+        msgDiv.textContent = cleanMsg;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'toast-close-btn';
+        closeBtn.setAttribute('aria-label', 'Tutup');
+        closeBtn.textContent = '✕';
+
+        toast.appendChild(iconDiv);
+        toast.appendChild(msgDiv);
+        toast.appendChild(closeBtn);
+
         let dismissTimer = null;
 
         function dismissToast() {
@@ -256,6 +276,38 @@
 
         container.appendChild(toast);
         return toast;
+    };
+
+    window.isEncryptedPdfError = function (err) {
+        if (!err) return false;
+        const name = String(err.name || '').toLowerCase();
+        const msg = String(err.message || err || '').toLowerCase();
+        return (
+            name.includes('password') ||
+            msg.includes('password') ||
+            msg.includes('encrypted') ||
+            msg.includes('enkripsi')
+        );
+    };
+
+    window.handlePdfLoadError = function (err, defaultPrefix = 'Gagal memuat PDF') {
+        if (window.isEncryptedPdfError(err)) {
+            window.showToast(
+                '🔒 Dokumen PDF ini dilindungi kata sandi. Buka kunci terlebih dahulu melalui fitur Buka Password (Unlock PDF).',
+                'warning',
+                6000
+            );
+            const statusBox = document.getElementById('statusBox');
+            if (statusBox) {
+                statusBox.innerHTML = '🔒 Dokumen PDF ini dilindungi kata sandi (terenkripsi). Silakan buka kuncinya terlebih dahulu di <a href="unlock-pdf.html" style="color: var(--primary); font-weight: 700; text-decoration: underline;">🔓 Buka Password (Unlock PDF) ➔</a>.';
+                statusBox.className = 'status-box error';
+                statusBox.classList.remove('hidden');
+            }
+            return true;
+        }
+        const safeMsg = err && err.message ? err.message : String(err || 'Terjadi kesalahan tidak dikenal');
+        window.showToast(`${defaultPrefix}: ${safeMsg}`, 'error', 5000);
+        return false;
     };
 
     // Intercept native browser alert to use modern Toast

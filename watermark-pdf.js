@@ -69,7 +69,7 @@ async function loadPDF(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 
@@ -156,7 +156,7 @@ async function applyWatermarkAndDownload() {
     if (!pdfFile) return;
 
     if (wmType === 'image' && !wmImageFile) {
-        alert('Harap unggah gambar logo terlebih dahulu.');
+        showToast('Harap unggah gambar logo terlebih dahulu.');
         return;
     }
 
@@ -258,7 +258,7 @@ async function applyWatermarkAndSaveToGDrive() {
     if (!pdfFile) return;
 
     if (wmType === 'image' && !wmImageFile) {
-        alert('Harap unggah gambar logo terlebih dahulu.');
+        showToast('Harap unggah gambar logo terlebih dahulu.');
         return;
     }
 

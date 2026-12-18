@@ -8,14 +8,15 @@
   "theme_color": "#4f46e5",
   "icons": [
     {
-      "src": "https://img.icons8.com/fluency/192/pdf-2.png",
-      "sizes": "192x192",
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
       "type": "image/png"
     },
     {
-      "src": "https://img.icons8.com/fluency/512/pdf-2.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

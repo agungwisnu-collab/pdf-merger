@@ -68,7 +68,7 @@ async function loadPDF(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        showStatus('Gagal memuat PDF: ' + err.message, 'error');
+        if (!window.handlePdfLoadError || !window.handlePdfLoadError(err)) { showStatus('Gagal memuat PDF: ' + err.message, 'error'); }
     }
 }
 
@@ -180,7 +180,7 @@ async function runOCR() {
 
     const targetPages = parsePageSelection();
     if (targetPages.length === 0) {
-        alert('Silakan pilih minimal 1 halaman untuk dipindai.');
+        showToast('Silakan pilih minimal 1 halaman untuk dipindai.');
         return;
     }
 
@@ -328,7 +328,7 @@ function downloadSearchablePdf() {
 
 async function saveSearchablePdfToGDrive() {
     if (!searchablePdfBlob) {
-        alert('File Searchable PDF belum siap.');
+        showToast('File Searchable PDF belum siap.');
         return;
     }
 
@@ -377,7 +377,7 @@ function copyOcrText() {
     const text = document.getElementById('ocrOutput').value;
     if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
-        alert('✅ Teks berhasil disalin ke clipboard!');
+        showToast('✅ Teks berhasil disalin ke clipboard!');
     });
 }
 

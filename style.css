@@ -2377,9 +2377,10 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     padding: 2px 0;
-    height: 40px;
+    min-height: 40px;
+    height: auto;
     box-sizing: border-box;
 }
 
@@ -2388,7 +2389,8 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 160px;
+    min-width: 0;
+    flex-shrink: 1;
 }
 
 .ilove-btn-back {
@@ -2439,11 +2441,27 @@ body {
 .ilove-center-tools {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     background: var(--bg-subtle);
-    padding: 2px 4px;
-    border-radius: 8px;
+    padding: 3px 5px;
+    border-radius: 10px;
     border: 1px solid var(--border-subtle);
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+    flex-shrink: 1;
+}
+
+.ilove-center-tools::-webkit-scrollbar {
+    display: none;
+}
+
+.ilove-tool-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border-subtle);
+    margin: 0 3px;
+    flex-shrink: 0;
 }
 
 .ilove-tool-btn {
@@ -2453,7 +2471,7 @@ body {
     justify-content: center;
     gap: 5px;
     padding: 4px 10px;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
     border: 1px solid transparent;
     color: var(--text-muted);
@@ -2461,8 +2479,10 @@ body {
     cursor: pointer;
     transition: all 0.15s ease;
     user-select: none;
-    height: 30px;
+    height: 32px;
     box-sizing: border-box;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .ilove-tool-icon {
@@ -2690,15 +2710,64 @@ body {
     align-items: center;
     flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 8px;
-    padding: 3px 8px;
+    gap: 10px;
+    padding: 5px 10px;
     background: var(--bg-subtle);
-    border-radius: 6px;
+    border-radius: 8px;
     border: 1px solid var(--border-subtle);
     font-size: 0.78rem;
-    height: 34px;
+    min-height: 38px;
+    height: auto;
     box-sizing: border-box;
     flex-shrink: 0;
+}
+
+.editor-props-bar .btn-sm,
+.editor-props-bar .btn-small {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.editor-hint-bar {
+    background: rgba(99, 102, 241, 0.05);
+    border-color: rgba(99, 102, 241, 0.16);
+    gap: 8px;
+}
+
+[data-theme="dark"] .editor-hint-bar {
+    background: rgba(99, 102, 241, 0.1);
+    border-color: rgba(129, 140, 248, 0.22);
+}
+
+.hint-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.hint-text {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.hint-text b {
+    color: var(--text-main);
 }
 
 .editor-props-bar::-webkit-scrollbar {
@@ -2849,19 +2918,22 @@ body {
 }
 
 .editor-toggle-btn {
-    width: 26px;
-    height: 26px;
-    padding: 0;
+    min-width: 28px;
+    width: auto;
+    height: 28px;
+    padding: 0 7px;
     border-radius: 6px;
     border: 1px solid var(--border-subtle);
     background: var(--bg-card);
     color: var(--text-main);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
     transition: all 0.15s;
 }
 
@@ -4016,9 +4088,96 @@ body.workspace-active {
     border-color: var(--primary);
 }
 
+.ilove-mobile-save-btn {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: none;
+    background: #e5322d;
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, transform 0.1s;
+}
+
+.ilove-mobile-save-btn:hover:not(:disabled) {
+    background: #c8231e;
+}
+
+.ilove-mobile-save-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.right-info-list {
+    margin: 6px 0 0 0;
+    padding-left: 16px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.right-info-list b {
+    color: var(--text-main);
+}
+
+.right-info-list code {
+    font-size: 0.7rem;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+}
+
 @media (max-width: 960px) {
     .editor-sidebar-right {
         display: none;
+    }
+    .ilove-mobile-save-btn {
+        display: inline-flex;
+    }
+    .ilove-toolbar-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .ilove-left-group {
+        order: 1;
+    }
+    .ilove-right-group {
+        order: 2;
+    }
+    .ilove-center-tools {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .editor-toolbar-box {
+        padding: 8px 10px;
+    }
+    .ilove-back-label {
+        display: none;
+    }
+    .ilove-doc-info {
+        max-width: 130px;
+    }
+    .ilove-tool-btn {
+        padding: 4px 8px;
+    }
+    .ilove-tool-name {
+        font-size: 0.72rem;
     }
 }
 

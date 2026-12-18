@@ -42,7 +42,7 @@ function togglePasswordVisibility() {
 
 async function handleFileSelect(file) {
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-        alert('Harap pilih file berformat PDF.');
+        showToast('Harap pilih file berformat PDF.');
         return;
     }
 

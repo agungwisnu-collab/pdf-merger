@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omni PDF — Solusi Alat Dokumen PDF All-in-One Online</title>
     <meta name="description" content="Koleksi 17 alat pengolah dokumen PDF lengkap, cepat, dan 100% aman langsung di browser Anda. Gabung, Pisah, Kompres, Edit, Tanda Tangan, Konversi Word & Excel.">
-    <link rel="stylesheet" href="style.css?v=7">
-    <script src="theme.js?v=7"></script>
+    <link rel="stylesheet" href="style.css?v=13">
+    <script src="theme.js?v=9"></script>
     <link rel="manifest" href="manifest.json">
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -39,7 +39,7 @@
             <div class="nav-actions" style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
                 <div class="nav-dropdown">
                     <button class="nav-dropdown-btn" onclick="toggleToolsDropdown(event)">
-                        <span>🛠️ Semua Alat (15)</span>
+                        <span>🛠️ Semua Alat (16)</span>
                         <span style="font-size: 0.75rem;">▼</span>
                     </button>
                     <div class="nav-dropdown-menu">
@@ -147,10 +147,10 @@
 
         <!-- 3. Category Filter Tabs -->
         <div class="category-filter-nav">
-            <button class="category-pill active" onclick="setCategoryFilter('all', this)">🌟 Semua Alat (15)</button>
+            <button class="category-pill active" onclick="setCategoryFilter('all', this)">🌟 Semua Alat (16)</button>
             <button class="category-pill pill-organize" onclick="setCategoryFilter('organize', this)">🔵 Organisir (3)</button>
             <button class="category-pill pill-convert" onclick="setCategoryFilter('convert', this)">🟢 Konversi (5)</button>
-            <button class="category-pill pill-edit" onclick="setCategoryFilter('edit', this)">🟣 Edit &amp; TTD (4)</button>
+            <button class="category-pill pill-edit" onclick="setCategoryFilter('edit', this)">🟣 Edit &amp; TTD (5)</button>
             <button class="category-pill pill-security" onclick="setCategoryFilter('security', this)">🔴 Keamanan (3)</button>
         </div>
 
@@ -275,7 +275,7 @@
                 <div class="cat-sec-header">
                     <div class="cat-sec-title-wrap">
                         <h2 class="cat-sec-title">✍️ Edit &amp; Tanda Tangan</h2>
-                        <span class="cat-sec-tag tag-edit">4 ALAT</span>
+                        <span class="cat-sec-tag tag-edit">5 ALAT</span>
                     </div>
                     <span class="cat-sec-desc">Tambahkan teks, gambar, paraf digital transparan, watermark stempel, dan penomoran.</span>
                 </div>
@@ -292,14 +292,25 @@
                         <div class="hub-card-footer">Buka Alat <span>→</span></div>
                     </a>
 
-                    <!-- 12. Tanda Tangan PDF -->
-                    <a href="signature.html" class="hub-tool-card card-cat-edit" data-category="edit" data-keywords="sign signature tanda tangan paraf paraf studio ttd magic clean">
+                    <!-- 12. Tanda Tangan PDF & QR -->
+                    <a href="signature.html" class="hub-tool-card card-cat-edit" data-category="edit" data-keywords="sign signature tanda tangan paraf studio ttd qr barcode magic clean">
                         <div class="hub-card-header">
                             <div class="hub-card-icon icon-edit">🖋️</div>
-                            <span class="hub-card-badge badge-pro">MAGIC AI</span>
+                            <span class="hub-card-badge badge-pro">TTD QR + AI</span>
                         </div>
-                        <div class="hub-card-title">Tanda Tangan PDF</div>
-                        <div class="hub-card-desc">Beri paraf/tanda tangan digital dengan fitur Magic Auto-Clean background kertas instan.</div>
+                        <div class="hub-card-title">Tanda Tangan &amp; QR</div>
+                        <div class="hub-card-desc">Beri tanda tangan gambar, ketik, foto transparan, atau stempel TTD QR terverifikasi kriptografi.</div>
+                        <div class="hub-card-footer">Buka Alat <span>→</span></div>
+                    </a>
+
+                    <!-- 12b. Verifikasi TTD QR -->
+                    <a href="verify-qr.html" class="hub-tool-card card-cat-edit" data-category="edit" data-keywords="verify verifikasi qr tanda tangan cek keaslian scan validasi signature">
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon icon-edit">✅</div>
+                            <span class="hub-card-badge badge-new">BARU</span>
+                        </div>
+                        <div class="hub-card-title">Verifikasi TTD QR</div>
+                        <div class="hub-card-desc">Cek keaslian tanda tangan QR pada PDF melalui scan kamera, unggah file PDF, atau tautan QR.</div>
                         <div class="hub-card-footer">Buka Alat <span>→</span></div>
                     </a>
 

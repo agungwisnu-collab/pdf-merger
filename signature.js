@@ -17,6 +17,7 @@ const state = {
     sigPos:           { x: 50, y: 50 },
     sigWidth:         150,
     zoomScale:        1.0,
+    qrSignatureMeta:  null, // { id, d, s, verifyUrl, timestamp, isServerSigned }
 };
 
 let isDrawing  = false;
@@ -70,6 +71,11 @@ async function loadPDF(file) {
         document.getElementById('docMeta').textContent = `${formatSize(file.size)} · ${state.totalPages} Halaman`;
         document.getElementById('curPageNum').textContent = '1';
         document.getElementById('totalPageNum').textContent = state.totalPages;
+        const qrDocInput = document.getElementById('qrDocTitle');
+        if (qrDocInput && !qrDocInput.value.trim()) {
+            qrDocInput.value = file.name.replace(/\.pdf$/i, '');
+        }
+        state.qrSignatureMeta = null;
 
         // Switch to Studio View
         document.getElementById('uploadView').classList.add('hidden');
@@ -79,7 +85,7 @@ async function loadPDF(file) {
         updatePageNavButtons();
         await renderPDFPreview();
     } catch (err) {
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 
@@ -328,13 +334,329 @@ function switchTab(tab, btnEl) {
     document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
 
     const btn = document.getElementById('useSignatureBtn');
-    if      (tab === 'draw')   btn.disabled = !hasDrawn;
-    else if (tab === 'type')   btn.disabled = !document.getElementById('typeInput').value.trim();
-    else if (tab === 'upload') btn.disabled = document.getElementById('uploadCanvas').classList.contains('hidden');
+    if      (tab === 'draw')   { btn.disabled = !hasDrawn; btn.textContent = '✅ Pasang Tanda Tangan'; }
+    else if (tab === 'type')   { btn.disabled = !document.getElementById('typeInput').value.trim(); btn.textContent = '✅ Pasang Tanda Tangan'; }
+    else if (tab === 'upload') { btn.disabled = document.getElementById('uploadCanvas').classList.contains('hidden'); btn.textContent = '✅ Pasang Tanda Tangan'; }
+    else if (tab === 'qr')     { btn.disabled = !document.getElementById('qrSignerName')?.value.trim(); btn.textContent = '🔐 Buat & Pasang TTD QR'; }
+}
+
+function onQrFormInput() {
+    if (state.activeTab === 'qr') {
+        const name = (document.getElementById('qrSignerName')?.value || '').trim();
+        document.getElementById('useSignatureBtn').disabled = !name;
+    }
+}
+
+async function computeFileSha256Hex(file) {
+    const buf = await file.arrayBuffer();
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hashBuf))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+}
+
+function getVerifyBaseOrigin() {
+    if (window.location.origin && /^https?:\/\//i.test(window.location.origin)) {
+        return window.location.origin;
+    }
+    return 'https://pdf-merger-kappa-ashy.vercel.app';
+}
+
+function renderQrMatrixToCanvas(text, sizePx = 220) {
+    return new Promise((resolve, reject) => {
+        const host = document.getElementById('qrHiddenRender');
+        if (!host || typeof QRCode === 'undefined') {
+            reject(new Error('Library QRCode belum dimuat.'));
+            return;
+        }
+        host.innerHTML = '';
+        new QRCode(host, {
+            text: text,
+            width: sizePx,
+            height: sizePx,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+        setTimeout(() => {
+            const c = host.querySelector('canvas');
+            if (c) { resolve(c); return; }
+            const img = host.querySelector('img');
+            if (img) {
+                const drawImg = () => {
+                    const out = document.createElement('canvas');
+                    out.width = sizePx;
+                    out.height = sizePx;
+                    out.getContext('2d').drawImage(img, 0, 0, sizePx, sizePx);
+                    resolve(out);
+                };
+                if (img.complete) drawImg();
+                else img.onload = drawImg;
+                return;
+            }
+            reject(new Error('Gagal merender QR Code.'));
+        }, 50);
+    });
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+}
+
+function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const words = String(text || '').split(/\s+/);
+    const lines = [];
+    let current = '';
+    for (const w of words) {
+        const test = current ? current + ' ' + w : w;
+        if (ctx.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = w;
+            if (lines.length >= maxLines - 1) break;
+        } else {
+            current = test;
+        }
+    }
+    if (current) {
+        let finalLine = current;
+        while (ctx.measureText(finalLine).width > maxWidth && finalLine.length > 3) {
+            finalLine = finalLine.slice(0, -2) + '…';
+        }
+        lines.push(finalLine);
+    }
+    return lines.slice(0, maxLines);
+}
+
+async function generateAndUseQrSignature() {
+    const name     = (document.getElementById('qrSignerName')?.value || '').trim();
+    const role     = (document.getElementById('qrSignerRole')?.value || '').trim();
+    const docTitle = (document.getElementById('qrDocTitle')?.value || '').trim();
+    const note     = (document.getElementById('qrNote')?.value || '').trim();
+    const style    = document.getElementById('qrStampStyle')?.value || 'card';
+
+    if (!name) {
+        showToast('Harap isi Nama Penandatangan terlebih dahulu.', 'warning');
+        return;
+    }
+
+    const btn = document.getElementById('useSignatureBtn');
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Menandatangani QR...';
+
+    try {
+        const docHash = state.pdfFile ? await computeFileSha256Hex(state.pdfFile) : '';
+        let signed = null;
+        let isServerSigned = false;
+
+        try {
+            const resp = await fetch('/api/qr-sign', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'sign',
+                    name,
+                    role,
+                    docTitle,
+                    docHash: docHash.slice(0, 32),
+                    note
+                })
+            });
+            if (resp.ok) {
+                signed = await resp.json();
+                isServerSigned = true;
+            }
+        } catch (netErr) {
+            console.warn('QR Sign API offline/unavailable:', netErr);
+        }
+
+        if (!signed || !signed.d || !signed.s) {
+            // Fallback lokal agar user tetap bisa preview di lingkungan statis tanpa Vercel backend
+            const nowIso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+            const fallbackId = 'LOCAL-' + Date.now().toString(36).toUpperCase().slice(-6);
+            const fallbackPayload = { v: 1, id: fallbackId, n: name, r: role, doc: docTitle, h: docHash.slice(0, 32), t: nowIso, note };
+            const rawB64 = btoa(unescape(encodeURIComponent(JSON.stringify(fallbackPayload))))
+                .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            signed = {
+                id: fallbackId,
+                timestamp: nowIso,
+                d: rawB64,
+                s: 'LOCAL_PREVIEW',
+                payload: fallbackPayload
+            };
+        }
+
+        const verifyUrl = `${getVerifyBaseOrigin()}/verify-qr.html?d=${encodeURIComponent(signed.d)}&s=${encodeURIComponent(signed.s)}`;
+        const qrCanvas = await renderQrMatrixToCanvas(verifyUrl, 240);
+
+        const outCanvas = document.getElementById('qrStampCanvas');
+        const ctx = outCanvas.getContext('2d');
+        const formattedDate = new Date(signed.timestamp).toLocaleString('id-ID', {
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        if (style === 'minimal') {
+            outCanvas.width = 300;
+            outCanvas.height = 350;
+            ctx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+
+            drawRoundedRectPath(ctx, 4, 4, 292, 342, 16);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.stroke();
+
+            ctx.drawImage(qrCanvas, 30, 24, 240, 240);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(name.slice(0, 24), 150, 294);
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 13px monospace';
+            ctx.fillText(signed.id, 150, 318);
+
+            ctx.fillStyle = '#059669';
+            ctx.font = 'bold 11px system-ui, sans-serif';
+            ctx.fillText('✓ SCAN UNTUK VERIFIKASI', 150, 336);
+        } else {
+            outCanvas.width = 680;
+            outCanvas.height = 250;
+            ctx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+
+            // Crisp card background
+            drawRoundedRectPath(ctx, 4, 4, 672, 242, 18);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.stroke();
+
+            // Left accent bar
+            drawRoundedRectPath(ctx, 4, 4, 14, 242, 8);
+            ctx.fillStyle = isServerSigned ? '#10b981' : '#f59e0b';
+            ctx.fill();
+
+            // QR code box
+            ctx.drawImage(qrCanvas, 34, 25, 200, 200);
+
+            // Right side typography
+            const tx = 256;
+            const maxW = 398;
+            ctx.textAlign = 'left';
+
+            ctx.fillStyle = isServerSigned ? '#059669' : '#d97706';
+            ctx.font = 'bold 15px system-ui, -apple-system, sans-serif';
+            ctx.fillText(isServerSigned ? '✓ DITANDATANGANI SECARA DIGITAL' : '⚠ PREVIEW TTD QR (MODE LOKAL)', tx, 46);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+            const nameLines = wrapCanvasText(ctx, name, maxW, 2);
+            let curY = 82;
+            nameLines.forEach(line => {
+                ctx.fillText(line, tx, curY);
+                curY += 32;
+            });
+
+            if (role) {
+                ctx.fillStyle = '#334155';
+                ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+                const roleLines = wrapCanvasText(ctx, role, maxW, 2);
+                roleLines.forEach(line => {
+                    ctx.fillText(line, tx, curY);
+                    curY += 22;
+                });
+            }
+
+            // Bottom metadata divider
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tx, 178);
+            ctx.lineTo(650, 178);
+            ctx.stroke();
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+            ctx.fillText(`Tanggal : ${formattedDate}`, tx, 202);
+
+            ctx.font = '600 13px monospace';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText(`ID: ${signed.id}  ·  Scan QR untuk verifikasi`, tx, 226);
+        }
+
+        outCanvas.classList.remove('hidden');
+
+        state.qrSignatureMeta = {
+            id: signed.id,
+            d: signed.d,
+            s: signed.s,
+            verifyUrl,
+            timestamp: signed.timestamp,
+            isServerSigned
+        };
+
+        // Render meta info + test verification link
+        const metaEl = document.getElementById('qrMetaResult');
+        if (metaEl) {
+            metaEl.classList.remove('hidden', 'is-demo');
+            if (!isServerSigned) metaEl.classList.add('is-demo');
+            const esc = window.escapeHtml || (s => String(s));
+            metaEl.innerHTML = `
+                <div><strong>${isServerSigned ? '🔐 TTD QR Kriptografi Aktif' : '⚠️ Mode Preview Lokal (Server Vercel Offline)'}</strong></div>
+                <div>ID: <code>${esc(signed.id)}</code></div>
+                <div><a href="${esc(verifyUrl)}" target="_blank" rel="noopener">🔍 Uji Verifikasi QR Sekarang ↗</a></div>
+            `;
+        }
+
+        // Apply to PDF Preview Overlay with ideal default width
+        state.signatureDataUrl = outCanvas.toDataURL('image/png');
+        const defaultW = style === 'minimal' ? 120 : 240;
+        updateSigSize(defaultW);
+        document.getElementById('sigSize').value = defaultW;
+
+        const overlay = document.getElementById('signatureOverlay');
+        const img = document.getElementById('signaturePreview');
+        img.src = state.signatureDataUrl;
+        overlay.classList.remove('hidden');
+        updatePosDisplay();
+
+        showToast(
+            isServerSigned
+                ? `✅ TTD QR (${signed.id}) berhasil dibuat & dipasang! Geser posisi lalu simpan PDF.`
+                : '⚠️ TTD QR dibuat dalam mode preview lokal. Deploy di Vercel untuk verifikasi kriptografi server.',
+            isServerSigned ? 'success' : 'warning',
+            4500
+        );
+    } catch (err) {
+        showToast('Gagal membuat TTD QR: ' + err.message, 'error');
+        console.error(err);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = prevLabel;
+    }
 }
 
 // ─── Apply Signature into Overlay ──────────────────────────────
 function useSignature() {
+    if (state.activeTab === 'qr') {
+        generateAndUseQrSignature();
+        return;
+    }
+
+    state.qrSignatureMeta = null;
     let canvas;
     if      (state.activeTab === 'draw')   canvas = document.getElementById('signatureCanvas');
     else if (state.activeTab === 'type')   canvas = document.getElementById('typeCanvas');
@@ -454,11 +776,11 @@ function resetPosition() {
 // ─── Apply Signature into PDF & Download ────────────────────────
 async function applySignatureAndDownload() {
     if (!state.pdfFile) {
-        alert('Harap unggah dokumen PDF terlebih dahulu.');
+        showToast('Harap unggah dokumen PDF terlebih dahulu.');
         return;
     }
     if (!state.signatureDataUrl) {
-        alert('Harap buat dan klik "Pasang Tanda Tangan" terlebih dahulu.');
+        showToast('Harap buat dan klik "Pasang Tanda Tangan" terlebih dahulu.');
         return;
     }
 
@@ -503,6 +825,12 @@ async function applySignatureAndDownload() {
 
         pdfPage.drawImage(sigImage, { x: pdfX, y: pdfY, width: pdfW, height: pdfH });
 
+        // Embed QR verification token in PDF keywords metadata for instant 100% reliable upload verification
+        if (state.qrSignatureMeta && state.qrSignatureMeta.d && state.qrSignatureMeta.s) {
+            pdfDoc.setKeywords([`OMNI_QR_SIG:d=${state.qrSignatureMeta.d}&s=${state.qrSignatureMeta.s}`]);
+            pdfDoc.setProducer('Omni PDF QR Sign');
+        }
+
         const pdfBytes = await pdfDoc.save();
         const blob     = new Blob([pdfBytes], { type: 'application/pdf' });
         const url      = URL.createObjectURL(blob);
@@ -531,11 +859,11 @@ async function applySignatureAndDownload() {
 // ─── Apply Signature & Save Directly to Google Drive ───────────
 async function applySignatureAndSaveToGDrive() {
     if (!state.pdfFile) {
-        alert('Harap unggah dokumen PDF terlebih dahulu.');
+        showToast('Harap unggah dokumen PDF terlebih dahulu.');
         return;
     }
     if (!state.signatureDataUrl) {
-        alert('Harap buat dan pasang tanda tangan terlebih dahulu.');
+        showToast('Harap buat dan pasang tanda tangan terlebih dahulu.');
         return;
     }
 
@@ -574,6 +902,12 @@ async function applySignatureAndSaveToGDrive() {
         const pdfY = pageH - (overlayTop * scaleY) - pdfH;
 
         pdfPage.drawImage(sigImage, { x: pdfX, y: pdfY, width: pdfW, height: pdfH });
+
+        // Embed QR verification token in PDF keywords metadata for instant 100% reliable upload verification
+        if (state.qrSignatureMeta && state.qrSignatureMeta.d && state.qrSignatureMeta.s) {
+            pdfDoc.setKeywords([`OMNI_QR_SIG:d=${state.qrSignatureMeta.d}&s=${state.qrSignatureMeta.s}`]);
+            pdfDoc.setProducer('Omni PDF QR Sign');
+        }
 
         const pdfBytes = await pdfDoc.save();
         const blob     = new Blob([pdfBytes], { type: 'application/pdf' });

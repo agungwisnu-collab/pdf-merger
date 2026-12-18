@@ -63,7 +63,7 @@ async function handleFileSelect(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal membaca file Excel: ' + err.message);
+        showToast('Gagal membaca file Excel: ' + err.message);
     }
 }
 

@@ -56,7 +56,7 @@ async function loadPDF(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 
@@ -79,11 +79,11 @@ async function protectAndDownload() {
     const confirmPass = document.getElementById('pdfPasswordConfirm').value;
 
     if (!pass) {
-        alert('Harap masukkan kata sandi (password).');
+        showToast('Harap masukkan kata sandi (password).');
         return;
     }
     if (pass !== confirmPass) {
-        alert('Konfirmasi kata sandi tidak cocok. Harap periksa kembali.');
+        showToast('Konfirmasi kata sandi tidak cocok. Harap periksa kembali.');
         return;
     }
 
@@ -158,11 +158,11 @@ async function protectAndSaveToGDrive() {
     const confirmPass = document.getElementById('pdfPasswordConfirm').value;
 
     if (!pass) {
-        alert('Harap masukkan kata sandi (password).');
+        showToast('Harap masukkan kata sandi (password).');
         return;
     }
     if (pass !== confirmPass) {
-        alert('Konfirmasi kata sandi tidak cocok. Harap periksa kembali.');
+        showToast('Konfirmasi kata sandi tidak cocok. Harap periksa kembali.');
         return;
     }
 

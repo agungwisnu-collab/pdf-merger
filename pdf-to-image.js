@@ -58,7 +58,7 @@ async function loadPDF(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 
@@ -155,7 +155,7 @@ async function downloadSinglePage(pageNum) {
         }, format, quality);
     } catch (err) {
         hideProgress();
-        alert('Gagal mengunduh gambar: ' + err.message);
+        showToast('Gagal mengunduh gambar: ' + err.message);
     }
 }
 

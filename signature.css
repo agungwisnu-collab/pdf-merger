@@ -488,3 +488,96 @@
         max-height: 520px;
     }
 }
+
+/* ─── QR Digital Signature Tab Styles ─────────────────────────── */
+.qr-sign-form {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.qr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.qr-field label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.qr-field .type-text-input {
+    font-size: 0.84rem;
+    padding: 7px 10px;
+}
+
+.qr-select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    color: var(--text-main);
+    background: var(--bg-subtle);
+    cursor: pointer;
+    outline: none;
+}
+
+.qr-select:focus {
+    border-color: var(--border-focus);
+    background: var(--bg-card);
+}
+
+.qr-preview-canvas {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: #ffffff;
+    display: block;
+    margin-top: 4px;
+}
+
+.qr-meta-result {
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.qr-meta-result.is-demo {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.qr-meta-result a {
+    color: var(--primary);
+    font-weight: 700;
+    text-decoration: underline;
+    word-break: break-all;
+}
+
+.qr-verify-footer-link {
+    text-align: center;
+    padding-top: 4px;
+    font-size: 0.76rem;
+}
+
+.qr-verify-footer-link a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.qr-verify-footer-link a:hover {
+    text-decoration: underline;
+}

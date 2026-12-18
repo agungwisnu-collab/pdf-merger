@@ -73,106 +73,126 @@ def get_standard_font(family_name, is_bold=False, is_italic=False):
         return 'helv'
 
 
+MAX_REQUEST_BYTES = 7 * 1024 * 1024  # 7 MB JSON payload limit (~5 MB raw PDF)
+ALLOWED_ORIGINS = {
+    "https://pdf-merger-kappa-ashy.vercel.app",
+    "http://localhost:8080",
+    "http://localhost:3000",
+    "http://127.0.0.1:8080",
+    "http://127.0.0.1:3000",
+}
+
+
 def process_true_edit(pdf_bytes, edits):
     """
     Apply TrueEdit text/image redaction, deletion, and injection using PyMuPDF.
     """
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        if doc.is_encrypted:
+            raise ValueError("Dokumen PDF terenkripsi/ber-password. Silakan buka kunci terlebih dahulu lewat fitur Unlock PDF.")
 
-    for edit in edits:
-        page_idx = int(edit.get("page", 0))
-        if page_idx < 0 or page_idx >= len(doc):
-            continue
+        for edit in edits:
+            page_idx = int(edit.get("page", 0))
+            if page_idx < 0 or page_idx >= len(doc):
+                continue
 
-        page = doc[page_idx]
-        rect_raw = edit.get("rect")
-        if not rect_raw or len(rect_raw) < 4:
-            continue
+            page = doc[page_idx]
+            rect_raw = edit.get("rect")
+            if not rect_raw or len(rect_raw) < 4:
+                continue
 
-        rect = pymupdf.Rect(rect_raw[0], rect_raw[1], rect_raw[2], rect_raw[3])
-        rect.normalize()
+            rect = pymupdf.Rect(rect_raw[0], rect_raw[1], rect_raw[2], rect_raw[3])
+            rect.normalize()
 
-        action = edit.get("action", "edit_text")
+            action = edit.get("action", "edit_text")
 
-        # 1. Action: Delete Image (Removes raster image stream without touching text)
-        if action == "delete_image":
-            page.add_redact_annot(rect, fill=None)
-            page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
-            continue
+            # 1. Action: Delete Image (Removes raster image stream without touching text)
+            if action == "delete_image":
+                page.add_redact_annot(rect, fill=None)
+                page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
+                continue
 
-        # 2. Action: Delete Text (Transparent redaction, preserves background image)
-        if action == "delete_text":
+            # 2. Action: Delete Text (Transparent redaction, preserves background image)
+            if action == "delete_text":
+                fill_color = (1.0, 1.0, 1.0) if edit.get("useWhiteout", False) else None
+                page.add_redact_annot(rect, fill=fill_color)
+                page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE)
+                continue
+
+            # 3. Action: Move Image (Redact from old bbox, insert at new target bbox)
+            if action == "move_image":
+                page.add_redact_annot(rect, fill=None)
+                page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
+
+                target_raw = edit.get("targetRect", rect_raw)
+                target_rect = pymupdf.Rect(target_raw[0], target_raw[1], target_raw[2], target_raw[3])
+                target_rect.normalize()
+
+                img_b64 = edit.get("imageData", "")
+                if img_b64:
+                    if "," in img_b64:
+                        img_b64 = img_b64.split(",", 1)[1]
+                    try:
+                        img_bytes = base64.b64decode(img_b64)
+                        page.insert_image(target_rect, stream=img_bytes)
+                    except Exception as err:
+                        print("Error inserting moved image:", err)
+                continue
+
+            # 4. Action: Edit / Move Text (Default)
             fill_color = (1.0, 1.0, 1.0) if edit.get("useWhiteout", False) else None
             page.add_redact_annot(rect, fill=fill_color)
             page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE)
-            continue
 
-        # 3. Action: Move Image (Redact from old bbox, insert at new target bbox)
-        if action == "move_image":
-            page.add_redact_annot(rect, fill=None)
-            page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
+            new_text = str(edit.get("newText", ""))
+            if new_text.strip():
+                target_raw = edit.get("targetRect", rect_raw)
+                if target_raw and len(target_raw) >= 4:
+                    target_rect = pymupdf.Rect(target_raw[0], target_raw[1], target_raw[2], target_raw[3])
+                    target_rect.normalize()
+                else:
+                    target_rect = rect
 
-            target_raw = edit.get("targetRect", rect_raw)
-            target_rect = pymupdf.Rect(target_raw[0], target_raw[1], target_raw[2], target_raw[3])
-            target_rect.normalize()
-
-            img_b64 = edit.get("imageData", "")
-            if img_b64:
-                if "," in img_b64:
-                    img_b64 = img_b64.split(",", 1)[1]
-                try:
-                    img_bytes = base64.b64decode(img_b64)
-                    page.insert_image(target_rect, stream=img_bytes)
-                except Exception as err:
-                    print("Error inserting moved image:", err)
-            continue
-
-        # 4. Action: Edit / Move Text (Default)
-        fill_color = (1.0, 1.0, 1.0) if edit.get("useWhiteout", False) else None
-        page.add_redact_annot(rect, fill=fill_color)
-        page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE)
-
-        new_text = str(edit.get("newText", ""))
-        if new_text.strip():
-            target_raw = edit.get("targetRect", rect_raw)
-            if target_raw and len(target_raw) >= 4:
-                target_rect = pymupdf.Rect(target_raw[0], target_raw[1], target_raw[2], target_raw[3])
-                target_rect.normalize()
-            else:
-                target_rect = rect
-
-            font_name = get_standard_font(
-                edit.get("fontFamily", "helv"),
-                is_bold=bool(edit.get("bold", False)),
-                is_italic=bool(edit.get("italic", False))
-            )
-            font_size = float(edit.get("fontSize", 14))
-            color = parse_color(edit.get("color", "#0f172a"))
-
-            # Calculate precise baseline for single or multi-line text (exact zero-shift alignment)
-            lines = new_text.split('\n')
-            line_height = font_size * 1.25
-            if "origBaseline" in edit and edit["origBaseline"] is not None:
-                y_shift = target_rect.y0 - rect.y0
-                baseline_y0 = float(edit["origBaseline"]) + y_shift
-            else:
-                baseline_y0 = target_rect.y0 + (font_size * 0.95)
-
-            for i, line in enumerate(lines):
-                page.insert_text(
-                    pymupdf.Point(target_rect.x0, baseline_y0 + (i * line_height)),
-                    line,
-                    fontsize=font_size,
-                    fontname=font_name,
-                    color=color
+                font_name = get_standard_font(
+                    edit.get("fontFamily", "helv"),
+                    is_bold=bool(edit.get("bold", False)),
+                    is_italic=bool(edit.get("italic", False))
                 )
+                font_size = float(edit.get("fontSize", 14))
+                color = parse_color(edit.get("color", "#0f172a"))
 
-    return doc.tobytes(garbage=3, deflate=True)
+                # Calculate precise baseline for single or multi-line text (exact zero-shift alignment)
+                lines = new_text.split('\n')
+                line_height = font_size * 1.25
+                if "origBaseline" in edit and edit["origBaseline"] is not None:
+                    y_shift = target_rect.y0 - rect.y0
+                    baseline_y0 = float(edit["origBaseline"]) + y_shift
+                else:
+                    baseline_y0 = target_rect.y0 + (font_size * 0.95)
+
+                for i, line in enumerate(lines):
+                    page.insert_text(
+                        pymupdf.Point(target_rect.x0, baseline_y0 + (i * line_height)),
+                        line,
+                        fontsize=font_size,
+                        fontname=font_name,
+                        color=color
+                    )
+
+        return doc.tobytes(garbage=3, deflate=True)
+    finally:
+        doc.close()
 
 
 class handler(BaseHTTPRequestHandler):
     def _send_cors_headers(self):
-        self.send_header('Access-Control-Allow-Origin', '*')
+        origin = (self.headers.get('Origin') or '').strip()
+        if origin in ALLOWED_ORIGINS or origin.startswith('http://localhost:') or origin.startswith('http://127.0.0.1:'):
+            self.send_header('Access-Control-Allow-Origin', origin)
+        else:
+            self.send_header('Access-Control-Allow-Origin', 'https://pdf-merger-kappa-ashy.vercel.app')
+        self.send_header('Vary', 'Origin')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With')
 
@@ -209,8 +229,11 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             content_length = int(self.headers.get('Content-Length', 0))
-            if content_length == 0:
+            if content_length <= 0:
                 self._send_error_json(400, "Request body is empty.")
+                return
+            if content_length > MAX_REQUEST_BYTES:
+                self._send_error_json(413, "Payload melebihi batas maksimum server (7 MB).")
                 return
 
             post_data = self.rfile.read(content_length)
@@ -234,24 +257,30 @@ class handler(BaseHTTPRequestHandler):
                 # Check if this is an inspect action
                 if data.get('action') == 'inspect':
                     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-                    pages_data = []
-                    for p_idx in range(len(doc)):
-                        p = doc[p_idx]
-                        blocks = [
-                            {'rect': [round(x, 1) for x in b[:4]], 'text': b[4].strip()}
-                            for b in p.get_text('blocks') if b[4].strip()
-                        ]
-                        images = [
-                            {'rect': [round(x, 1) for x in img['bbox']], 'xref': img.get('xref', 0)}
-                            for img in p.get_image_info()
-                        ]
-                        pages_data.append({
-                            'page': p_idx,
-                            'width': p.rect.width,
-                            'height': p.rect.height,
-                            'textBlocks': blocks,
-                            'imageBlocks': images
-                        })
+                    try:
+                        if doc.is_encrypted:
+                            self._send_error_json(400, "Dokumen PDF terenkripsi/ber-password.")
+                            return
+                        pages_data = []
+                        for p_idx in range(len(doc)):
+                            p = doc[p_idx]
+                            blocks = [
+                                {'rect': [round(x, 1) for x in b[:4]], 'text': b[4].strip()}
+                                for b in p.get_text('blocks') if b[4].strip()
+                            ]
+                            images = [
+                                {'rect': [round(x, 1) for x in img['bbox']], 'xref': img.get('xref', 0)}
+                                for img in p.get_image_info()
+                            ]
+                            pages_data.append({
+                                'page': p_idx,
+                                'width': p.rect.width,
+                                'height': p.rect.height,
+                                'textBlocks': blocks,
+                                'imageBlocks': images
+                            })
+                    finally:
+                        doc.close()
                     res_body = json.dumps({'status': 'ok', 'pages': pages_data}).encode('utf-8')
                     self.send_response(200)
                     self._send_cors_headers()
@@ -282,6 +311,8 @@ class handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(output_bytes)
 
+        except ValueError as ve:
+            self._send_error_json(400, str(ve))
         except Exception as e:
             import traceback
             traceback.print_exc()

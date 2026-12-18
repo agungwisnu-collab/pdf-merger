@@ -8,9 +8,12 @@ Thumbs.db
 .idea/
 *.log
 reference/
+Edit PDF _ Online PDF Editor and Form Filler.html
+Edit PDF _ Online PDF Editor and Form Filler_files/
 
 # Python cache
 __pycache__/
+api/__pycache__/
 *.pyc
 *.pyo
 

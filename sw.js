@@ -2,13 +2,14 @@
  *  sw.js — Service Worker for Offline PWA Support
  * ============================================================ */
 
-const CACHE_NAME = 'pdf-flow-v12';
+const CACHE_NAME = 'pdf-flow-v17';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './merge-pdf.html',
     './image-to-pdf.html',
     './signature.html',
+    './verify-qr.html',
     './split-pdf.html',
     './pdf-to-image.html',
     './organize-pdf.html',
@@ -26,9 +27,9 @@ const ASSETS_TO_CACHE = [
     './style.css',
     './signature.css',
     './theme.js',
-    './app.js',
     './image-to-pdf.js',
     './signature.js',
+    './verify-qr.js',
     './split-pdf.js',
     './pdf-to-image.js',
     './organize-pdf.js',
@@ -37,7 +38,6 @@ const ASSETS_TO_CACHE = [
     './protect-pdf.js',
     './compress-pdf.js',
     './ocr-pdf.js',
-    './rotate-pdf.js',
     './unlock-pdf.js',
     './crop-pdf.js',
     './word-to-pdf.js',
@@ -46,8 +46,9 @@ const ASSETS_TO_CACHE = [
     './gdrive-config.js',
     './gdrive-picker.js',
     './manifest.json',
-    './icon-192.png',
-    './icon-512.png'
+    './favicon.svg',
+    './favicon-32x32.png',
+    './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -76,14 +77,34 @@ self.addEventListener('fetch', (e) => {
         return;
     }
 
-    // 2. Cache first, fallback to network (ignore query string for versioned assets)
+    const reqUrl = new URL(e.request.url);
+    const isSameOrigin = reqUrl.origin === self.location.origin;
+    const isCodeOrDoc = isSameOrigin && (
+        e.request.mode === 'navigate' ||
+        /\.(html|js|css|json)$/i.test(reqUrl.pathname) ||
+        reqUrl.pathname === '/'
+    );
+
+    // 2. Network-First for same-origin HTML/JS/CSS/JSON so updates apply immediately while keeping offline fallback
+    if (isCodeOrDoc) {
+        e.respondWith(
+            fetch(e.request)
+                .then((networkResponse) => {
+                    if (networkResponse && networkResponse.ok) {
+                        const cloned = networkResponse.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, cloned)).catch(() => {});
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match(e.request, { ignoreSearch: true }))
+        );
+        return;
+    }
+
+    // 3. Cache-First with network fallback for static images/icons/CDN libraries
     e.respondWith(
         caches.match(e.request, { ignoreSearch: true }).then((cachedResponse) => {
-            return cachedResponse || fetch(e.request).then((networkResponse) => {
-                return networkResponse;
-            }).catch(() => {
-                return cachedResponse;
-            });
+            return cachedResponse || fetch(e.request).catch(() => cachedResponse);
         })
     );
 });

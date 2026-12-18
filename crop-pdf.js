@@ -50,7 +50,7 @@ function pickPDFFromGDrive() {
 
 async function handleFileSelect(file) {
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-        alert('Harap pilih file berformat PDF.');
+        showToast('Harap pilih file berformat PDF.');
         return;
     }
 
@@ -76,7 +76,7 @@ async function handleFileSelect(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 

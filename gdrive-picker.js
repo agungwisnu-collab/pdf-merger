@@ -61,7 +61,7 @@ function initTokenClient(config, callback) {
             if (response.error !== undefined) {
                 console.error('OAuth Error:', response);
                 hideGDriveLoading();
-                alert('Gagal autentikasi Google: ' + response.error);
+                showToast('Gagal autentikasi Google: ' + response.error);
                 return;
             }
             gdriveAccessToken = response.access_token;
@@ -106,7 +106,7 @@ async function openGDrivePicker(options = {}) {
     } catch (err) {
         hideGDriveLoading();
         console.error('Gagal membuka Google Picker:', err);
-        alert('Gagal memuat Google Picker: ' + err.message);
+        showToast('Gagal memuat Google Picker: ' + err.message);
     }
 }
 
@@ -192,7 +192,7 @@ async function processPickedDocs(docs, token, onFilesSelected) {
             files.push(file);
         } catch (err) {
             console.error(`Error download file ${doc.name}:`, err);
-            alert(`Gagal mengunduh "${doc.name}": ${err.message}`);
+            showToast(`Gagal mengunduh "${doc.name}": ${err.message}`);
         }
     }
 
@@ -291,13 +291,13 @@ function showGDriveConfigModal(onSavedCallback) {
         const appId    = document.getElementById('gdriveInputAppId').value.trim();
 
         if (!clientId || !apiKey) {
-            alert('Harap isi Client ID dan API Key terlebih dahulu.');
+            showToast('Harap isi Client ID dan API Key terlebih dahulu.');
             return;
         }
 
         saveGDriveConfig(clientId, apiKey, appId);
         modal.classList.add('hidden');
-        alert('✅ Konfigurasi Google Drive berhasil disimpan!');
+        showToast('✅ Konfigurasi Google Drive berhasil disimpan!');
 
         if (typeof onSavedCallback === 'function') {
             onSavedCallback();
@@ -432,7 +432,7 @@ async function uploadBlobToGDrive(options = {}) {
     if (!blob) {
         const err = new Error('File tidak ditemukan.');
         if (onError) onError(err);
-        else alert(err.message);
+        else showToast(err.message);
         return;
     }
 
@@ -507,13 +507,13 @@ async function uploadBlobToGDrive(options = {}) {
                     if (onProgress) onProgress(100, 'Selesai diunggah ke Google Drive!');
                     if (onSuccess) onSuccess(result);
                     else {
-                        alert(`✅ Berhasil disimpan ke Google Drive: ${result.name}`);
+                        showToast(`✅ Berhasil disimpan ke Google Drive: ${result.name}`);
                     }
                 } catch (uploadErr) {
                     hideGDriveLoading();
                     console.error('Error saat upload ke GDrive:', uploadErr);
                     if (onError) onError(uploadErr);
-                    else alert('Gagal mengunggah ke Google Drive: ' + uploadErr.message);
+                    else showToast('Gagal mengunggah ke Google Drive: ' + uploadErr.message);
                 }
             };
 
@@ -542,7 +542,7 @@ async function uploadBlobToGDrive(options = {}) {
         } catch (err) {
             hideGDriveLoading();
             if (onError) onError(err);
-            else alert('Error Google Drive: ' + err.message);
+            else showToast('Error Google Drive: ' + err.message);
         }
     });
 }
@@ -621,7 +621,7 @@ async function uploadMultipleBlobsToGDrive(options = {}) {
     if (items.length === 0) {
         const err = new Error('Tidak ada file untuk diunggah.');
         if (onError) onError(err);
-        else alert(err.message);
+        else showToast(err.message);
         return;
     }
 
@@ -654,7 +654,7 @@ async function uploadMultipleBlobsToGDrive(options = {}) {
                 } catch (uploadErr) {
                     hideGDriveLoading();
                     if (onError) onError(uploadErr);
-                    else alert('Gagal mengunggah ke Google Drive: ' + uploadErr.message);
+                    else showToast('Gagal mengunggah ke Google Drive: ' + uploadErr.message);
                 }
             };
 
@@ -683,7 +683,7 @@ async function uploadMultipleBlobsToGDrive(options = {}) {
         } catch (err) {
             hideGDriveLoading();
             if (onError) onError(err);
-            else alert('Error Google Drive: ' + err.message);
+            else showToast('Error Google Drive: ' + err.message);
         }
     });
 }

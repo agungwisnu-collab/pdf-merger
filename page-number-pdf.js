@@ -57,7 +57,7 @@ async function loadPDF(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 

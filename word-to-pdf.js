@@ -34,7 +34,7 @@ function pickWordFromGDrive() {
 
 async function handleFileSelect(file) {
     if (!file.name.toLowerCase().endsWith('.docx')) {
-        alert('Harap pilih file berformat Word (.docx).');
+        showToast('Harap pilih file berformat Word (.docx).');
         return;
     }
 
@@ -59,7 +59,7 @@ async function handleFileSelect(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal membaca file Word: ' + err.message);
+        showToast('Gagal membaca file Word: ' + err.message);
     }
 }
 

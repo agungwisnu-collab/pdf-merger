@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pdfFiles.length) {
                 await loadFiles(pdfFiles);
             } else {
-                alert('Harap pilih dokumen yang berformat PDF.');
+                showToast('Harap pilih dokumen yang berformat PDF.');
             }
         }
     });
@@ -158,7 +158,7 @@ async function getSourceFileBytes(sf) {
 async function loadFiles(newFileList) {
     const pdfFiles = newFileList.filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
     if (!pdfFiles.length) {
-        alert('Harap pilih dokumen yang berformat PDF.');
+        showToast('Harap pilih dokumen yang berformat PDF.');
         return;
     }
 
@@ -317,7 +317,7 @@ async function unlockSourceFile(fileId) {
     const password = input ? input.value.trim() : '';
 
     if (!password) {
-        alert('Harap masukkan kata sandi untuk membuka dokumen ini.');
+        showToast('Harap masukkan kata sandi untuk membuka dokumen ini.');
         return;
     }
 
@@ -369,9 +369,9 @@ async function unlockSourceFile(fileId) {
     } catch (err) {
         hideProgress();
         if (err.name === 'PasswordException' || err.message?.toLowerCase().includes('password')) {
-            alert('Kata sandi salah atau tidak cocok. Silakan coba lagi.');
+            showToast('Kata sandi salah atau tidak cocok. Silakan coba lagi.');
         } else {
-            alert('Gagal membuka file: ' + err.message);
+            showToast('Gagal membuka file: ' + err.message);
         }
     }
 }

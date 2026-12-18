@@ -190,6 +190,7 @@ function initKeyboardShortcuts() {
         } else if (e.key === 'Escape') {
             if (pendingPlacement) {
                 cancelPlacementMode();
+                setActiveTool('select');
                 if (typeof showToast === 'function') {
                     showToast('Penempatan dibatalkan.', 'info', 1800);
                 }
@@ -197,9 +198,50 @@ function initKeyboardShortcuts() {
             }
             if (document.activeElement && document.activeElement.isContentEditable) {
                 document.activeElement.blur();
+            } else if (activeTool === 'pen' || activeTool === 'highlighter') {
+                setActiveTool('select');
+                if (typeof showToast === 'function') {
+                    showToast('Kembali ke mode Pilih.', 'info', 1500);
+                }
             } else {
                 deselectAllElements();
             }
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            const activeEl = document.activeElement;
+            if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+                return;
+            }
+            if (selectedElementId) {
+                const item = getElementById(selectedElementId);
+                const domEl = document.getElementById(selectedElementId);
+                if (item && domEl) {
+                    e.preventDefault();
+                    const step = e.shiftKey ? 10 : 1;
+                    if (e.key === 'ArrowUp') item.y = Math.max(0, item.y - step);
+                    if (e.key === 'ArrowDown') item.y = basePageHeight > 0 ? Math.min(basePageHeight - (item.height || 10), item.y + step) : item.y + step;
+                    if (e.key === 'ArrowLeft') item.x = Math.max(0, item.x - step);
+                    if (e.key === 'ArrowRight') item.x = basePageWidth > 0 ? Math.min(basePageWidth - (item.width || 10), item.x + step) : item.x + step;
+                    domEl.style.left = item.x + 'px';
+                    domEl.style.top = item.y + 'px';
+                    if (item.isOriginalImage && item.origRect) {
+                        item.wasMoved = true;
+                        eraseRectFromBgCanvas(item.origRect);
+                    }
+                    updateActionCardPosition(domEl, item);
+                }
+            }
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+            const activeEl = document.activeElement;
+            if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT' || activeEl.isContentEditable)) {
+                return;
+            }
+            if (!pdfDocJs) return;
+            const k = e.key.toLowerCase();
+            if (k === 'v') setActiveTool('select');
+            else if (k === 't') setActiveTool('text');
+            else if (k === 'p') setActiveTool('pen');
+            else if (k === 'h') setActiveTool('highlighter');
+            else if (k === 'w') setActiveTool('whiteout');
         }
     });
 }
@@ -217,7 +259,7 @@ function pickPDFFromGDrive() {
 
 async function handleFileSelect(file) {
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-        alert('Harap pilih file berformat PDF.');
+        showToast('Harap pilih file berformat PDF.');
         return;
     }
 
@@ -259,7 +301,7 @@ async function handleFileSelect(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 
@@ -282,6 +324,9 @@ function clearFile() {
 
 // ─── Tool Switching & Property Bars ─────────────────────────────
 function setActiveTool(tool) {
+    if (pendingPlacement) {
+        cancelPlacementMode();
+    }
     activeTool = tool;
     
     // Reset all tool button active states
@@ -291,7 +336,7 @@ function setActiveTool(tool) {
         if (b) b.classList.remove('active');
     });
 
-    const propBars = ['propsText', 'propsPen', 'propsShape', 'propsImage', 'propsWhiteout'];
+    const propBars = ['propsSelectHint', 'propsText', 'propsPen', 'propsShape', 'propsImage', 'propsWhiteout'];
     propBars.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
@@ -306,26 +351,33 @@ function setActiveTool(tool) {
         if (drawCanvas) {
             drawCanvas.classList.remove('active-draw');
             drawCanvas.style.pointerEvents = 'none';
+            drawCanvas.style.touchAction = '';
         }
         if (overlay) overlay.style.pointerEvents = 'none';
         if (textLayer) textLayer.classList.add('active');
-        if (selectedElementId) showPropsForSelectedElement();
+        if (selectedElementId) {
+            showPropsForSelectedElement();
+        } else {
+            document.getElementById('propsSelectHint')?.classList.remove('hidden');
+        }
     } else if (tool === 'text') {
         document.getElementById('toolTextBtn')?.classList.add('active');
         document.getElementById('propsText')?.classList.remove('hidden');
         if (drawCanvas) {
             drawCanvas.classList.remove('active-draw');
             drawCanvas.style.pointerEvents = 'none';
+            drawCanvas.style.touchAction = '';
         }
         if (overlay) overlay.style.pointerEvents = 'none';
         if (textLayer) textLayer.classList.add('active');
-        addTextAnnotation(false);
+        startTextPlacement();
     } else if (tool === 'replaceText') {
         document.getElementById('toolReplaceTextBtn')?.classList.add('active');
         document.getElementById('propsText')?.classList.remove('hidden');
         if (drawCanvas) {
             drawCanvas.classList.remove('active-draw');
             drawCanvas.style.pointerEvents = 'none';
+            drawCanvas.style.touchAction = '';
         }
         if (overlay) overlay.style.pointerEvents = 'none';
         if (textLayer) textLayer.classList.add('active');
@@ -336,17 +388,21 @@ function setActiveTool(tool) {
         if (drawCanvas) {
             drawCanvas.classList.remove('active-draw');
             drawCanvas.style.pointerEvents = 'none';
+            drawCanvas.style.touchAction = '';
         }
         if (overlay) overlay.style.pointerEvents = 'none';
         if (textLayer) textLayer.classList.remove('active');
-        addWhiteoutBox();
+        startWhiteoutPlacement();
     } else if (tool === 'pen') {
         document.getElementById('toolPenBtn')?.classList.add('active');
         document.getElementById('propsPen')?.classList.remove('hidden');
         penSettings.mode = 'pen';
         penSettings.isEraser = false;
+        document.getElementById('penEraserBtn')?.classList.remove('active');
         if (drawCanvas) {
             drawCanvas.classList.add('active-draw');
+            drawCanvas.style.pointerEvents = 'auto';
+            drawCanvas.style.touchAction = 'none';
         }
         if (textLayer) textLayer.classList.remove('active');
         deselectAllElements();
@@ -355,8 +411,14 @@ function setActiveTool(tool) {
         document.getElementById('propsPen')?.classList.remove('hidden');
         penSettings.mode = 'highlighter';
         penSettings.isEraser = false;
+        document.getElementById('penEraserBtn')?.classList.remove('active');
+        if (penSettings.color === '#0f172a') {
+            setPenColor('#f59e0b');
+        }
         if (drawCanvas) {
             drawCanvas.classList.add('active-draw');
+            drawCanvas.style.pointerEvents = 'auto';
+            drawCanvas.style.touchAction = 'none';
         }
         if (textLayer) textLayer.classList.remove('active');
         deselectAllElements();
@@ -366,6 +428,7 @@ function setActiveTool(tool) {
         if (drawCanvas) {
             drawCanvas.classList.remove('active-draw');
             drawCanvas.style.pointerEvents = 'none';
+            drawCanvas.style.touchAction = '';
         }
         if (overlay) overlay.style.pointerEvents = 'none';
         if (textLayer) textLayer.classList.remove('active');
@@ -380,7 +443,7 @@ function showPropsForSelectedElement() {
     const toolBtns = ['toolSelectBtn', 'toolTextBtn', 'toolReplaceTextBtn', 'toolWhiteoutBtn', 'toolPenBtn', 'toolHighlighterBtn', 'toolShapeBtn', 'toolImageBtn'];
     toolBtns.forEach(id => document.getElementById(id)?.classList.remove('active'));
 
-    const propBars = ['propsText', 'propsPen', 'propsShape', 'propsImage', 'propsWhiteout'];
+    const propBars = ['propsSelectHint', 'propsText', 'propsPen', 'propsShape', 'propsImage', 'propsWhiteout'];
     propBars.forEach(id => document.getElementById(id)?.classList.add('hidden'));
 
     if (item.type === 'whiteout' || (item.type === 'shape' && item.fillColor === '#ffffff' && item.fillType === 'solid')) {
@@ -996,17 +1059,20 @@ function clearCurrentPageAnnotations() {
 function getDrawingCanvasPos(e) {
     const drawCanvas = document.getElementById('drawingCanvas');
     const rect = drawCanvas.getBoundingClientRect();
+    const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+    const clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
     return {
-        x: (e.clientX - rect.left) * (drawCanvas.width / rect.width),
-        y: (e.clientY - rect.top) * (drawCanvas.height / rect.height)
+        x: (clientX - rect.left) * (drawCanvas.width / rect.width),
+        y: (clientY - rect.top) * (drawCanvas.height / rect.height)
     };
 }
 
 function initDrawingCanvasEvents() {
     const drawCanvas = document.getElementById('drawingCanvas');
 
-    drawCanvas.addEventListener('mousedown', (e) => {
+    const startStroke = (e) => {
         if (activeTool !== 'pen' && activeTool !== 'highlighter') return;
+        if (e.cancelable) e.preventDefault();
         saveStateForUndo();
         isDrawing = true;
         const ctx = drawCanvas.getContext('2d');
@@ -1014,16 +1080,18 @@ function initDrawingCanvasEvents() {
         lastDrawX = pos.x;
         lastDrawY = pos.y;
 
+        const dprScale = pageDpr || 1;
+
         // Draw initial dot
         if (penSettings.isEraser) {
             ctx.globalCompositeOperation = 'destination-out';
             ctx.beginPath();
-            ctx.arc(pos.x, pos.y, penSettings.width * 2, 0, Math.PI * 2);
+            ctx.arc(pos.x, pos.y, penSettings.width * 2 * dprScale, 0, Math.PI * 2);
             ctx.fill();
         } else if (activeTool === 'highlighter' || penSettings.mode === 'highlighter') {
             ctx.globalCompositeOperation = 'source-over';
-            ctx.strokeStyle = hexToRgba(penSettings.color, 0.45);
-            ctx.lineWidth = Math.max(18, penSettings.width * 3);
+            ctx.strokeStyle = hexToRgba(penSettings.color, 0.35);
+            ctx.lineWidth = Math.max(18, penSettings.width * 3) * dprScale;
             ctx.lineCap = 'square';
             ctx.beginPath();
             ctx.moveTo(pos.x, pos.y);
@@ -1032,7 +1100,7 @@ function initDrawingCanvasEvents() {
         } else {
             ctx.globalCompositeOperation = 'source-over';
             ctx.strokeStyle = penSettings.color;
-            ctx.lineWidth = penSettings.width;
+            ctx.lineWidth = penSettings.width * dprScale;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.beginPath();
@@ -1040,22 +1108,24 @@ function initDrawingCanvasEvents() {
             ctx.lineTo(pos.x + 0.1, pos.y);
             ctx.stroke();
         }
-    });
+    };
 
-    drawCanvas.addEventListener('mousemove', (e) => {
+    const moveStroke = (e) => {
         if (!isDrawing || (activeTool !== 'pen' && activeTool !== 'highlighter')) return;
+        if (e.cancelable) e.preventDefault();
         const ctx = drawCanvas.getContext('2d');
         const pos = getDrawingCanvasPos(e);
+        const dprScale = pageDpr || 1;
 
         if (penSettings.isEraser) {
             ctx.globalCompositeOperation = 'destination-out';
             ctx.beginPath();
-            ctx.arc(pos.x, pos.y, penSettings.width * 2, 0, Math.PI * 2);
+            ctx.arc(pos.x, pos.y, penSettings.width * 2 * dprScale, 0, Math.PI * 2);
             ctx.fill();
         } else if (activeTool === 'highlighter' || penSettings.mode === 'highlighter') {
             ctx.globalCompositeOperation = 'source-over';
-            ctx.strokeStyle = hexToRgba(penSettings.color, 0.45);
-            ctx.lineWidth = Math.max(18, penSettings.width * 3);
+            ctx.strokeStyle = hexToRgba(penSettings.color, 0.35);
+            ctx.lineWidth = Math.max(18, penSettings.width * 3) * dprScale;
             ctx.lineCap = 'square';
             ctx.beginPath();
             ctx.moveTo(lastDrawX, lastDrawY);
@@ -1064,7 +1134,7 @@ function initDrawingCanvasEvents() {
         } else {
             ctx.globalCompositeOperation = 'source-over';
             ctx.strokeStyle = penSettings.color;
-            ctx.lineWidth = penSettings.width;
+            ctx.lineWidth = penSettings.width * dprScale;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.beginPath();
@@ -1075,14 +1145,24 @@ function initDrawingCanvasEvents() {
 
         lastDrawX = pos.x;
         lastDrawY = pos.y;
-    });
+    };
 
-    window.addEventListener('mouseup', () => {
+    const endStroke = () => {
         if (isDrawing) {
             isDrawing = false;
             saveCurrentPageEdits();
         }
-    });
+    };
+
+    drawCanvas.addEventListener('mousedown', startStroke);
+    drawCanvas.addEventListener('mousemove', moveStroke);
+    window.addEventListener('mouseup', endStroke);
+
+    // Touch support for mobile/tablet
+    drawCanvas.addEventListener('touchstart', startStroke, { passive: false });
+    drawCanvas.addEventListener('touchmove', moveStroke, { passive: false });
+    window.addEventListener('touchend', endStroke);
+    window.addEventListener('touchcancel', endStroke);
 }
 
 function setPenColor(color) {
@@ -1320,6 +1400,40 @@ function applyTextStyleToDOM(item) {
 }
 
 // ─── Click-to-Place Placement Mode Helpers ───────────────────────
+function startTextPlacement(withBg = false) {
+    if (!pdfDocJs) return;
+    const fontSize = textSettings.fontSize || 16;
+    const initialText = 'Ketik teks di sini...';
+    const initialWidth = Math.max(80, Math.ceil(measureExactTextWidth(initialText, fontSize, textSettings.fontFamily, textSettings.isBold, textSettings.isItalic)) + 16);
+    startPlacementMode('text', {
+        type: 'text',
+        content: initialText,
+        fontFamily: textSettings.fontFamily,
+        fontSize: fontSize,
+        color: textSettings.color,
+        isBold: textSettings.isBold,
+        isItalic: textSettings.isItalic,
+        isUnderline: textSettings.isUnderline,
+        align: textSettings.align || 'left',
+        hasBg: withBg || textSettings.hasBg,
+        width: initialWidth,
+        height: Math.round(fontSize * 1.25 + 4)
+    });
+}
+
+function startWhiteoutPlacement() {
+    if (!pdfDocJs) return;
+    startPlacementMode('whiteout', {
+        type: 'whiteout',
+        width: 160,
+        height: 36,
+        strokeColor: '#cbd5e1',
+        fillType: 'solid',
+        fillColor: '#ffffff',
+        strokeWidth: 1
+    });
+}
+
 function startPlacementMode(type, placementData) {
     pendingPlacement = placementData;
     deselectAllElements();
@@ -1329,7 +1443,13 @@ function startPlacementMode(type, placementData) {
     if (viewport) viewport.classList.add('placing-mode');
     if (stage) stage.classList.add('placing-mode');
 
-    const label = type === 'image' ? 'Gambar' : 'Bentuk';
+    const labelMap = {
+        image: 'Gambar',
+        shape: 'Bentuk',
+        text: 'Kotak Teks',
+        whiteout: 'Tip-Ex Putih'
+    };
+    const label = labelMap[type] || 'Objek';
     let banner = document.getElementById('placementFloatingBanner');
     if (!banner) {
         banner = document.createElement('div');
@@ -1339,12 +1459,12 @@ function startPlacementMode(type, placementData) {
     }
     banner.innerHTML = `
         <span class="placement-banner-icon">🎯</span>
-        <span>Klik pada dokumen untuk meletakkan <b>${label}</b></span>
-        <button type="button" class="placement-cancel-btn" onclick="cancelPlacementMode()">✕ Batal (ESC)</button>
+        <span>Klik di mana saja pada dokumen untuk meletakkan <b>${label}</b></span>
+        <button type="button" class="placement-cancel-btn" onclick="cancelPlacementMode(); setActiveTool('select');">✕ Batal (ESC)</button>
     `;
 
     if (typeof window.showToast === 'function') {
-        window.showToast(`🎯 Arahkan kursor & klik di area dokumen untuk meletakkan ${label.toLowerCase()}.`, 'info', 3500);
+        window.showToast(`🎯 Klik pada halaman untuk meletakkan ${label.toLowerCase()}.`, 'info', 3000);
     }
 }
 
@@ -1366,8 +1486,8 @@ function executePlacement(clickX, clickY) {
     const itemW = item.width || 120;
     const itemH = item.height || 80;
 
-    // Posisikan elemen tepat berpusat di titik klik mouse
-    let posX = Math.round(clickX - (itemW / 2));
+    // Untuk teks, mulai dari titik klik kiri agar natural; objek lain berpusat di titik klik
+    let posX = item.type === 'text' ? Math.round(clickX) : Math.round(clickX - (itemW / 2));
     let posY = Math.round(clickY - (itemH / 2));
 
     // Jaga agar tidak keluar batas kanvas dokumen
@@ -1384,16 +1504,40 @@ function executePlacement(clickX, clickY) {
 
     item.x = posX;
     item.y = posY;
-    item.id = (item.type === 'image' ? 'img_' : 'shape_') + Date.now();
+    const prefixMap = { image: 'img_', shape: 'shape_', text: 'text_', whiteout: 'whiteout_' };
+    item.id = (prefixMap[item.type] || 'el_') + Date.now();
 
     pageEdits[currentPage].elements.push(item);
     renderOverlayElement(item);
     selectElement(item.id);
 
-    const placedType = item.type === 'image' ? 'Gambar' : 'Bentuk';
+    const labelMap = {
+        image: 'Gambar',
+        shape: 'Bentuk',
+        text: 'Kotak Teks',
+        whiteout: 'Tip-Ex Putih'
+    };
+    const placedType = labelMap[item.type] || 'Objek';
     cancelPlacementMode();
+
+    if (item.type === 'text') {
+        const domEl = document.getElementById(item.id);
+        if (domEl) {
+            enableTextEditing(domEl, item);
+            // Select placeholder text so user can immediately type over it
+            const contentDiv = domEl.querySelector('.anno-text-content');
+            if (contentDiv && window.getSelection && document.createRange) {
+                const range = document.createRange();
+                range.selectNodeContents(contentDiv);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }
+        }
+    }
+
     if (typeof window.showToast === 'function') {
-        window.showToast(`✅ ${placedType} berhasil ditempatkan!`, 'success', 2200);
+        window.showToast(`✅ ${placedType} berhasil ditempatkan!`, 'success', 2000);
     }
 }
 
@@ -1401,6 +1545,7 @@ function initPlacementEvents() {
     const canvasStage = document.getElementById('canvasStage');
     if (!canvasStage) return;
 
+    // Capture phase ensures placement click works even directly over existing PDF text spans
     canvasStage.addEventListener('click', (e) => {
         if (!pendingPlacement) return;
         if (e.target.closest('#placementFloatingBanner') || e.target.closest('.preview-floating-nav') || e.target.closest('.anno-action-card')) {
@@ -1414,7 +1559,7 @@ function initPlacementEvents() {
         const clickY = (e.clientY - rect.top) / currentZoom;
 
         executePlacement(clickX, clickY);
-    });
+    }, true);
 }
 
 // ─── Image / Photo Annotation Engine ────────────────────────────
@@ -1925,6 +2070,9 @@ function deselectAllElements() {
     });
     const propBars = ['propsText', 'propsShape', 'propsImage', 'propsWhiteout'];
     propBars.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+    if (activeTool === 'select') {
+        document.getElementById('propsSelectHint')?.classList.remove('hidden');
+    }
     const badgeWrap = document.getElementById('trueEditBadgeWrap');
     if (badgeWrap) badgeWrap.style.display = 'none';
     updateRightSidebarLayersList();
@@ -2309,17 +2457,23 @@ function drawShapeOnPdfLib(page, pageH, el, rgb) {
 }
 
 // ─── 100% Pure Native Vector PDF Export (Zero JPEG Flattening) ──
-async function exportPureVectorPDF(basePdfBytes) {
+async function exportPureVectorPDF(basePdfBytes, serverTrueEditSucceeded = false) {
     const { PDFDocument, rgb, StandardFonts, degrees } = PDFLib;
     const pdfDoc = await PDFDocument.load(basePdfBytes);
     
-    // Embed standard core vector fonts (crisp at 1000% zoom, searchable text)
-    const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-    const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-    const helveticaOblique = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+    // Embed standard core vector fonts (all Regular/Bold/Italic variants)
+    const helveticaFont        = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const helveticaBold        = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const helveticaOblique     = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
     const helveticaBoldOblique = await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique);
-    const timesFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
-    const courierFont = await pdfDoc.embedFont(StandardFonts.Courier);
+    const timesFont            = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+    const timesBold            = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+    const timesItalic          = await pdfDoc.embedFont(StandardFonts.TimesRomanItalic);
+    const timesBoldItalic      = await pdfDoc.embedFont(StandardFonts.TimesRomanBoldItalic);
+    const courierFont          = await pdfDoc.embedFont(StandardFonts.Courier);
+    const courierBold          = await pdfDoc.embedFont(StandardFonts.CourierBold);
+    const courierOblique       = await pdfDoc.embedFont(StandardFonts.CourierOblique);
+    const courierBoldOblique   = await pdfDoc.embedFont(StandardFonts.CourierBoldOblique);
 
     const numPages = pdfDoc.getPageCount();
 
@@ -2328,6 +2482,25 @@ async function exportPureVectorPDF(basePdfBytes) {
         const { width: pageW, height: pageH } = page.getSize();
         const edits = pageEdits[p];
         if (!edits) continue;
+
+        // 0. Fallback client-side whiteout for deleted original elements when server TrueEdit did not run
+        if (!serverTrueEditSucceeded && edits.deletedElements && edits.deletedElements.length > 0) {
+            for (const delItem of edits.deletedElements) {
+                if (delItem.rect && delItem.rect.length === 4) {
+                    const [rx0, ry0, rx1, ry1] = delItem.rect;
+                    const rw = Math.max(2, rx1 - rx0);
+                    const rh = Math.max(2, ry1 - ry0);
+                    page.drawRectangle({
+                        x: rx0 - 1,
+                        y: pageH - (ry0 + rh) - 1,
+                        width: rw + 2,
+                        height: rh + 2,
+                        color: rgb(1, 1, 1),
+                        borderWidth: 0
+                    });
+                }
+            }
+        }
 
         // 1. Freehand drawings: embed as transparent high-res PNG layer
         if (edits.drawingDataUrl) {
@@ -2362,6 +2535,21 @@ async function exportPureVectorPDF(basePdfBytes) {
                     borderWidth: 0
                 });
             } else if (el.type === 'text') {
+                // If TrueEdit server did not run, cleanly mask the original text rect so new text never overlaps old text
+                if (el.isTrueEdit && !el.handledByServer && el.origRect && el.origRect.length === 4) {
+                    const [ox0, oy0, ox1, oy1] = el.origRect;
+                    const ow = Math.max(2, ox1 - ox0);
+                    const oh = Math.max(2, oy1 - oy0);
+                    page.drawRectangle({
+                        x: ox0 - 1,
+                        y: pageH - (oy0 + oh) - 1,
+                        width: ow + 2,
+                        height: oh + 2,
+                        color: rgb(1, 1, 1),
+                        borderWidth: 0
+                    });
+                }
+
                 if (el.hasBg) {
                     page.drawRectangle({
                         x: el.x,
@@ -2373,10 +2561,17 @@ async function exportPureVectorPDF(basePdfBytes) {
                 }
 
                 let chosenFont = helveticaFont;
-                if (el.fontFamily && el.fontFamily.toLowerCase().includes('times')) {
-                    chosenFont = timesFont;
-                } else if (el.fontFamily && el.fontFamily.toLowerCase().includes('courier')) {
-                    chosenFont = courierFont;
+                const fam = (el.fontFamily || '').toLowerCase();
+                if (fam.includes('times') || fam.includes('georgia') || (fam.includes('serif') && !fam.includes('sans'))) {
+                    if (el.isBold && el.isItalic) chosenFont = timesBoldItalic;
+                    else if (el.isBold) chosenFont = timesBold;
+                    else if (el.isItalic) chosenFont = timesItalic;
+                    else chosenFont = timesFont;
+                } else if (fam.includes('courier') || fam.includes('mono')) {
+                    if (el.isBold && el.isItalic) chosenFont = courierBoldOblique;
+                    else if (el.isBold) chosenFont = courierBold;
+                    else if (el.isItalic) chosenFont = courierOblique;
+                    else chosenFont = courierFont;
                 } else {
                     if (el.isBold && el.isItalic) chosenFont = helveticaBoldOblique;
                     else if (el.isBold) chosenFont = helveticaBold;
@@ -2541,26 +2736,32 @@ async function buildExportPdfBlob() {
     }
 
     let basePdfBytes = await pdfFile.arrayBuffer();
+    let serverTrueEditSucceeded = false;
 
     // If there are stream redactions / deletions / moves, call serverless PyMuPDF TrueEdit engine
     if (hasEditsRequiringServer && pdfFile.size <= 4.2 * 1024 * 1024 && navigator.onLine !== false) {
         try {
             showProgress(35, 'Menjalankan TrueEdit Engine di Vercel (Hapus Teks/Gambar Asli & Vektor)...');
             basePdfBytes = await callTrueEditEngine(pdfFile, serverEdits);
+            serverTrueEditSucceeded = true;
             showProgress(70, 'Stream redaction & move berhasil...');
         } catch (err) {
-            console.warn('TrueEdit Engine server error, proceeding with vector overlay:', err);
-            for (let p = 1; p <= totalPages; p++) {
-                if (pageEdits[p]?.elements) {
-                    pageEdits[p].elements.forEach(el => { el.handledByServer = false; });
-                }
+            console.warn('TrueEdit Engine server error, proceeding with clean client-side vector fallback:', err);
+        }
+    }
+
+    // If server TrueEdit didn't run (offline, local dev, >4.2MB, or error), render all edits client-side with clean masking
+    if (!serverTrueEditSucceeded) {
+        for (let p = 1; p <= totalPages; p++) {
+            if (pageEdits[p]?.elements) {
+                pageEdits[p].elements.forEach(el => { el.handledByServer = false; });
             }
         }
     }
 
     // Export 100% Pure Vector PDF via PDFLib! ZERO JPEG FLATTENING!
     showProgress(85, 'Menyusun dokumen Pure Vector PDF...');
-    return await exportPureVectorPDF(basePdfBytes);
+    return await exportPureVectorPDF(basePdfBytes, serverTrueEditSucceeded);
 }
 
 async function saveEditedPDF() {
@@ -2571,8 +2772,10 @@ async function saveEditedPDF() {
     const outputName = (rawName.endsWith('.pdf') ? rawName : rawName + '.pdf');
     const processBtn = document.getElementById('rightProcessTaskBtn');
     const gdriveBtn  = document.getElementById('rightGDriveBtn');
+    const mobileBtn  = document.getElementById('mobileSaveBtn');
     if (processBtn) processBtn.disabled = true;
     if (gdriveBtn)  gdriveBtn.disabled = true;
+    if (mobileBtn)  mobileBtn.disabled = true;
 
     try {
         const finalBlob = await buildExportPdfBlob();
@@ -2595,6 +2798,7 @@ async function saveEditedPDF() {
     } finally {
         if (processBtn) processBtn.disabled = false;
         if (gdriveBtn)  gdriveBtn.disabled = false;
+        if (mobileBtn)  mobileBtn.disabled = false;
     }
 }
 

@@ -63,7 +63,7 @@ async function loadPDF(file) {
         hideProgress();
     } catch (err) {
         hideProgress();
-        alert('Gagal memuat PDF: ' + err.message);
+        handlePdfLoadError(err);
     }
 }
 
@@ -261,7 +261,7 @@ async function processSplit() {
     if (!pdfFile) return;
 
     if (splitMode === 'range' && selectedPages.size === 0) {
-        alert('Harap pilih minimal 1 halaman untuk diekstrak.');
+        showToast('Harap pilih minimal 1 halaman untuk diekstrak.');
         return;
     }
 
@@ -346,7 +346,7 @@ async function splitAndSaveToGDrive() {
     if (!pdfFile) return;
 
     if (splitMode === 'range' && selectedPages.size === 0) {
-        alert('Harap pilih minimal 1 halaman untuk diekstrak.');
+        showToast('Harap pilih minimal 1 halaman untuk diekstrak.');
         return;
     }
 
